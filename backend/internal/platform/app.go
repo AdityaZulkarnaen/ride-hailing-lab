@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,6 +18,7 @@ import (
 )
 
 type App struct {
+	Routing routing.TravelTimeEstimator
 	Config  config.Config
 	Drivers driver.Store
 	Orders  order.Store
@@ -55,12 +57,25 @@ func Open(ctx context.Context, migrate bool) (*App, error) {
 
 func New(cfg config.Config, db *pgxpool.Pool, cache *redis.Client, runID string) *App {
 	locations := driver.Locations{Redis: cache, RunID: runID, MaxAge: cfg.Matching.MaxAge}
-	return &App{Config: cfg, Drivers: driver.Store{DB: db, Locations: locations}, Orders: order.Store{DB: db, RunID: runID, MaxAge: cfg.Matching.MaxAge}}
+	line := routing.StraightLine{EarthRadius: cfg.Matching.EarthRadius, Speed: cfg.Matching.Speed}
+	var estimator routing.TravelTimeEstimator = line
+	if url := os.Getenv("OSRM_URL"); url != "" {
+		estimator = routing.OSRM{URL: url, Client: &http.Client{Timeout: cfg.App.OSRMTimeout}, Fallback: line}
+	}
+	return &App{Config: cfg, Routing: estimator, Drivers: driver.Store{DB: db, Locations: locations}, Orders: order.Store{DB: db, RunID: runID, MaxAge: cfg.Matching.MaxAge}}
 }
 
 func (a *App) Matcher() matching.Matcher {
 	m := a.Config.Matching
-	return matching.Matcher{Drivers: a.Drivers, Orders: a.Orders, Config: m, Timeout: a.Config.App.RequestTimeout, Estimator: routing.StraightLine{EarthRadius: m.EarthRadius, Speed: m.Speed}}
+	return matching.Matcher{Drivers: a.Drivers, Orders: a.Orders, Config: m, Timeout: a.Config.App.RequestTimeout, Estimator: a.Routing}
+}
+
+// Stores are value types. Bind a copy to the current run without changing
+// the DB pools or the stores used by other requests.
+func (a App) ForRun(id string) *App {
+	a.Orders.RunID = id
+	a.Drivers.RunID = id
+	return &a
 }
 
 func (a *App) Close() {

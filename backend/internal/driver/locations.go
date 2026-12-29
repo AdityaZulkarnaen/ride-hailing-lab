@@ -14,6 +14,7 @@ import (
 type Position struct {
 	routing.Point
 	ObservedAt time.Time `json:"observed_at"`
+	IsEstimate bool      `json:"is_estimate"`
 }
 
 func (p Position) Fresh(now time.Time, maxAge time.Duration) bool {
@@ -38,7 +39,7 @@ var savePosition = redis.NewScript(`
 local previous = redis.call('HGET', KEYS[2], 'us')
 if previous and tonumber(previous) > tonumber(ARGV[4]) then return 0 end
 redis.call('GEOADD', KEYS[1], ARGV[2], ARGV[3], ARGV[1])
-redis.call('HSET', KEYS[2], 'lon', ARGV[2], 'lat', ARGV[3], 'us', ARGV[4])
+redis.call('HSET', KEYS[2], 'lon', ARGV[2], 'lat', ARGV[3], 'us', ARGV[4], 'estimate', ARGV[6])
 redis.call('PEXPIRE', KEYS[2], ARGV[5])
 return 1
 `)
@@ -47,7 +48,7 @@ func (l Locations) Save(ctx context.Context, id string, p Position) error {
 	if !p.Fresh(time.Now(), l.MaxAge) {
 		return ErrOutdated
 	}
-	result, err := savePosition.Run(ctx, l.Redis, []string{l.geoKey(), l.key(id)}, id, p.Lon, p.Lat, p.ObservedAt.UnixMicro(), l.MaxAge.Milliseconds()+1).Int()
+	result, err := savePosition.Run(ctx, l.Redis, []string{l.geoKey(), l.key(id)}, id, p.Lon, p.Lat, p.ObservedAt.UnixMicro(), l.MaxAge.Milliseconds()+1, p.IsEstimate).Int()
 	if err != nil {
 		return err
 	}
@@ -96,7 +97,7 @@ func (l Locations) Read(ctx context.Context, ids []string) (map[string]Position,
 		if e1 != nil || e2 != nil || e3 != nil {
 			return nil, fmt.Errorf("invalid position for %s", ids[i])
 		}
-		pos := Position{routing.Point{Lat: lat, Lon: lon}, time.UnixMicro(us).UTC()}
+		pos := Position{Point: routing.Point{Lat: lat, Lon: lon}, ObservedAt: time.UnixMicro(us).UTC(), IsEstimate: values["estimate"] == "1"}
 		if pos.Fresh(now, l.MaxAge) {
 			positions[ids[i]] = pos
 		}

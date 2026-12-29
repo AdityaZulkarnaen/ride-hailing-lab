@@ -10,6 +10,7 @@ import (
 	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/driver"
 	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/order"
 	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/routing"
+	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/session"
 )
 
 type Matcher struct {
@@ -75,9 +76,11 @@ func (m Matcher) try(ctx context.Context, o order.Order, group []driver.Candidat
 	if len(estimates) != len(group) {
 		return false, errors.New("incomplete ETA results")
 	}
-	rankedDrivers := make([]ranked, len(group))
+	rankedDrivers := make([]ranked, 0, len(group))
 	for i, c := range group {
-		rankedDrivers[i] = ranked{c, estimates[i]}
+		if !estimates[i].Unreachable {
+			rankedDrivers = append(rankedDrivers, ranked{c, estimates[i]})
+		}
 	}
 	sort.Slice(rankedDrivers, func(i, j int) bool {
 		a, b := rankedDrivers[i], rankedDrivers[j]
@@ -142,7 +145,12 @@ func (m Matcher) Sweep(ctx context.Context) error {
 
 func (m Matcher) Run(ctx context.Context, report func(error)) {
 	for ctx.Err() == nil {
-		err := m.Sweep(ctx)
+		run, err := session.Current(ctx, m.Orders.DB)
+		if err == nil && run.State == "RUNNING" {
+			m.Orders.RunID = run.ID
+			m.Drivers.RunID = run.ID
+			err = m.Sweep(ctx)
+		}
 		if ctx.Err() == nil {
 			report(err)
 		}

@@ -1,0 +1,8 @@
+tick: 1s
+stream_interval: 1s
+time_scale: 12
+max_drivers: 100
+max_orders_per_minute: 60
+center_lat: -6.188
+center_lon: 106.827
+spread_degrees: 0.022

@@ -10,6 +10,7 @@ import (
 )
 
 type App struct {
+	OSRMTimeout    time.Duration `yaml:"osrm_timeout"`
 	Listen         string        `yaml:"listen"`
 	RequestTimeout time.Duration `yaml:"request_timeout"`
 	MaxConnections int32         `yaml:"max_connections"`
@@ -30,13 +31,14 @@ type Matching struct {
 }
 
 type Config struct {
-	App      App
-	Matching Matching
+	Simulation Simulation
+	App        App
+	Matching   Matching
 }
 
 func Load(dir string) (Config, error) {
 	var c Config
-	for name, target := range map[string]any{"app.yaml": &c.App, "matching.yaml": &c.Matching} {
+	for name, target := range map[string]any{"app.yaml": &c.App, "matching.yaml": &c.Matching, "simulation.yaml": &c.Simulation} {
 		f, err := os.Open(filepath.Join(dir, name))
 		if err != nil {
 			return c, err
@@ -54,7 +56,10 @@ func Load(dir string) (Config, error) {
 
 func (c Config) validate() error {
 	a, m := c.App, c.Matching
-	if a.Listen == "" || a.RequestTimeout <= 0 || a.MaxConnections <= 0 {
+	if !c.Simulation.valid(a, m.MaxAge) {
+		return fmt.Errorf("invalid simulation settings")
+	}
+	if a.Listen == "" || a.RequestTimeout <= 0 || a.MaxConnections <= 0 || a.OSRMTimeout <= 0 || a.OSRMTimeout >= a.RequestTimeout {
 		return fmt.Errorf("invalid server settings in app.yaml")
 	}
 	if !(a.West >= -180 && a.West < a.East && a.East <= 180 && a.South >= -85 && a.South < a.North && a.North <= 85) {

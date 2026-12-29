@@ -21,11 +21,12 @@ import (
 
 type api struct{ *platform.App }
 
-func New(app *platform.App) http.Handler {
+func business(app *platform.App) http.Handler {
 	a := api{app}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, map[string]string{"status": "ok"}, nil) })
 	mux.HandleFunc("GET /ready", a.ready)
+	mux.HandleFunc("POST /routes", a.route)
 	mux.HandleFunc("POST /drivers", a.createDriver)
 	mux.HandleFunc("GET /drivers", a.listDrivers)
 	mux.HandleFunc("PATCH /drivers/{id}", a.online)
@@ -156,6 +157,23 @@ func (a api) location(w http.ResponseWriter, r *http.Request) {
 	}
 	err := a.Drivers.UpdateLocation(r.Context(), r.PathValue("id"), p)
 	reply(w, 204, nil, err)
+}
+
+func (a api) route(w http.ResponseWriter, r *http.Request) {
+	var trip order.Trip
+	if !decode(w, r, &trip) {
+		return
+	}
+	if !a.inArea(trip.Pickup) || !a.inArea(trip.Destination) {
+		problem(w, 422, "OUTSIDE_AREA")
+		return
+	}
+	if trip.Pickup == trip.Destination {
+		problem(w, 422, "INVALID_COORDINATES")
+		return
+	}
+	e, err := a.Routing.Route(r.Context(), trip.Pickup, trip.Destination)
+	reply(w, 200, e.Rounded(), err)
 }
 
 func (a api) createOrder(w http.ResponseWriter, r *http.Request) {

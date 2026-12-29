@@ -1,5 +1,6 @@
 listen: ":8080"
 request_timeout: 5s
+osrm_timeout: 1500ms
 max_connections: 16
 west: 106.68
 east: 106.98

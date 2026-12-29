@@ -67,7 +67,9 @@ func setup(t *testing.T) *fixture {
 	check(t, migrations.Apply(ctx, db))
 	check(t, migrations.Apply(ctx, db))
 	var runID string
-	check(t, db.QueryRow(ctx, "SELECT id FROM runs").Scan(&runID))
+	check(t, db.QueryRow(ctx, "SELECT id FROM runs WHERE archived_at IS NULL").Scan(&runID))
+	_, err = db.Exec(ctx, "UPDATE runs SET state='RUNNING' WHERE id=$1", runID)
+	check(t, err)
 	cache := redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_ADDR")})
 	check(t, cache.Ping(ctx).Err())
 	t.Cleanup(func() {
@@ -95,6 +97,7 @@ func (f *fixture) request(ctx context.Context, method, path string, body any, st
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Run-Id", f.Orders.RunID)
 	res, err := f.server.Client().Do(req)
 	if err != nil {
 		return err
