@@ -10,11 +10,19 @@ type Point struct {
 	Lon float64 `json:"lon"`
 }
 
+type Geometry struct {
+	Type        string       `json:"type"`
+	Coordinates [][2]float64 `json:"coordinates"`
+}
+
 type Estimate struct {
-	DistanceMeters  float64
-	DurationSeconds float64
-	Estimator       string
-	IsEstimate      bool
+	DistanceMeters  float64  `json:"distance_meters"`
+	DurationSeconds float64  `json:"duration_seconds"`
+	Estimator       string   `json:"estimator"`
+	IsEstimate      bool     `json:"is_estimate"`
+	FallbackReason  string   `json:"fallback_reason,omitempty"`
+	Geometry        Geometry `json:"geometry"`
+	Unreachable     bool     `json:"-"`
 }
 
 // PickupETAs returns one result per driver in the original input order.
@@ -38,7 +46,8 @@ func DistanceMeters(from, to Point, earthRadius float64) float64 {
 
 func (s StraightLine) Route(_ context.Context, from, to Point) (Estimate, error) {
 	meters := DistanceMeters(from, to, s.EarthRadius)
-	return Estimate{meters, meters / s.Speed, "straight_line", true}, nil
+	return Estimate{DistanceMeters: meters, DurationSeconds: meters / s.Speed, Estimator: "straight_line", IsEstimate: true,
+		Geometry: Geometry{Type: "LineString", Coordinates: [][2]float64{{from.Lon, from.Lat}, {to.Lon, to.Lat}}}}, nil
 }
 
 func (s StraightLine) PickupETAs(ctx context.Context, drivers []Point, pickup Point) ([]Estimate, error) {

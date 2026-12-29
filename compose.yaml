@@ -17,11 +17,20 @@ x-ready: &ready
 
 x-backend: &backend
   image: ${COMPOSE_PROJECT_NAME}-backend:local
-  environment: *env
+  environment:
+    <<: *env
+    OSRM_URL: http://osrm:5000
+    API_URL: http://api:8080
   volumes:
     - ./configs:/configs:ro
 
 services:
+  osrm:
+    profiles: [routing]
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1}
+    volumes:
+      - ./data/osrm/${OSRM_DATA:-unprepared}:/data:ro
+    command: ["osrm-routed", "-t", "2", "--algorithm", "mld", "/data/jakarta.osrm"]
   migrate:
     <<: *backend
     build: ./backend
