@@ -58,7 +58,8 @@ func (l Locations) Save(ctx context.Context, id string, p Position) error {
 }
 
 type Candidate struct {
-	ID string
+	ID       string
+	Distance float64
 	Position
 }
 

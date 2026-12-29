@@ -42,14 +42,27 @@ func (s Store) List(ctx context.Context, active bool) ([]Order, error) {
 }
 
 // A keyset cursor prevents an unserviceable first page from starving later orders.
+// The uncorrelated EXISTS is a per-page shortcut when the entire fleet is busy.
+// Actual eligibility and freshness still have to be checked by Claim.
 func (s Store) Waiting(ctx context.Context, after *Order, limit int) ([]Order, error) {
 	var stamp, id any
 	if after != nil {
 		stamp = after.RequestedAt
 		id = after.ID
 	}
-	rows, err := s.DB.Query(ctx, "SELECT "+columns+` FROM orders WHERE run_id=$1 AND status='REQUESTED'
- AND ($2::timestamptz IS NULL OR (requested_at,id)>($2,$3::uuid)) ORDER BY requested_at,id LIMIT $4`, s.RunID, stamp, id, limit)
+	rows, err := s.DB.Query(ctx, "SELECT "+columns+`
+		FROM orders
+		WHERE run_id=$1 AND status='REQUESTED'
+		  AND ($2::timestamptz IS NULL OR (requested_at,id)>($2,$3::uuid))
+		  AND EXISTS (
+		      SELECT 1 FROM drivers d
+		      WHERE d.run_id=$1 AND d.online
+		        AND NOT EXISTS (
+		            SELECT 1 FROM orders busy
+		            WHERE busy.driver_id=d.id AND busy.status IN ('MATCHED','PICKED_UP')
+		        )
+		  )
+		ORDER BY requested_at,id LIMIT $4`, s.RunID, stamp, id, limit)
 	if err != nil {
 		return nil, err
 	}

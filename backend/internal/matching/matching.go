@@ -34,19 +34,24 @@ func (m Matcher) Match(ctx context.Context, o order.Order) error {
 	if err != nil {
 		return err
 	}
-	eligible := map[string]driver.Position{}
-	for _, v := range views {
-		if v.Available {
-			eligible[v.ID] = *v.Location
-		}
-	}
-	// Preserve GEOSEARCH distance order, excluding stale and busy drivers first.
+	// Positions may change between GEOSEARCH and the metadata read.
+	// Recheck the radius and rank the fresh positions before applying the limit.
 	var candidates []driver.Candidate
-	for _, id := range ids {
-		if pos, ok := eligible[id]; ok {
-			candidates = append(candidates, driver.Candidate{ID: id, Position: pos})
+	for _, v := range views {
+		if !v.Available {
+			continue
+		}
+		distance := routing.DistanceMeters(v.Location.Point, o.Pickup, m.Config.EarthRadius)
+		if distance <= m.Config.Radius {
+			candidates = append(candidates, driver.Candidate{ID: v.ID, Position: *v.Location, Distance: distance})
 		}
 	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].Distance == candidates[j].Distance {
+			return candidates[i].ID < candidates[j].ID
+		}
+		return candidates[i].Distance < candidates[j].Distance
+	})
 	for len(candidates) > 0 {
 		n := min(m.Config.Limit, len(candidates))
 		done, err := m.try(ctx, o, candidates[:n])

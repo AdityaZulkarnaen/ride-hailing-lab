@@ -28,12 +28,16 @@ type StraightLine struct {
 	Speed       float64
 }
 
-func (s StraightLine) Route(_ context.Context, from, to Point) (Estimate, error) {
+func DistanceMeters(from, to Point, earthRadius float64) float64 {
 	const rad = math.Pi / 180
 	dLat := math.Sin((to.Lat - from.Lat) * rad / 2)
 	dLon := math.Sin((to.Lon - from.Lon) * rad / 2)
 	a := dLat*dLat + math.Cos(from.Lat*rad)*math.Cos(to.Lat*rad)*dLon*dLon
-	meters := 2 * s.EarthRadius * math.Asin(math.Sqrt(min(1, a)))
+	return 2 * earthRadius * math.Asin(math.Sqrt(min(1, a)))
+}
+
+func (s StraightLine) Route(_ context.Context, from, to Point) (Estimate, error) {
+	meters := DistanceMeters(from, to, s.EarthRadius)
 	return Estimate{meters, meters / s.Speed, "straight_line", true}, nil
 }
 

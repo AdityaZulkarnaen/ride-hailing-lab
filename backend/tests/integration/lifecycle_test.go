@@ -200,6 +200,58 @@ func TestFilterLocationsAndRetry(t *testing.T) {
 	}
 }
 
+func TestPollingResumesAfterCapacityReturns(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	d := f.driver(t, 0)
+	m := f.Matcher()
+	m.Config.PageSize = 1
+	// An unreachable order on page one must not block later orders.
+	far := trip
+	far.Pickup.Lon = 106.95
+	first, err := f.Orders.Create(ctx, far)
+	check(t, err)
+	second := f.newOrder(t)
+	third := f.newOrder(t)
+	check(t, m.Sweep(ctx))
+	busy, err := f.Orders.Get(ctx, second.ID)
+	check(t, err)
+	if busy.Status != order.Matched || busy.DriverID == nil || *busy.DriverID != d.ID {
+		t.Fatal(busy)
+	}
+	page, err := f.Orders.Waiting(ctx, nil, 10)
+	check(t, err)
+	if len(page) != 0 {
+		t.Fatal("worker should skip the full fleet")
+	}
+	_, err = f.Orders.Transition(ctx, second.ID, order.Cancelled, "")
+	check(t, err)
+	check(t, m.Sweep(ctx))
+	for id, want := range map[string]order.Status{first.ID: order.Requested, second.ID: order.Cancelled, third.ID: order.Matched} {
+		got, err := f.Orders.Get(ctx, id)
+		check(t, err)
+		if got.Status != want {
+			t.Fatalf("%s: got %s want %s", id, got.Status, want)
+		}
+	}
+}
+
+func TestDriverMovedBeyondRadius(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	moved := f.driver(t, 0)
+	// Reproduce an earlier GEO hit followed by a newer, out-of-radius position.
+	key := "run:{" + f.Orders.RunID + "}:driver:" + moved.ID
+	check(t, f.Drivers.Redis.HSet(ctx, key, "lon", 106.95).Err())
+	o := f.newOrder(t)
+	check(t, f.Matcher().Match(ctx, o))
+	got, err := f.Orders.Get(ctx, o.ID)
+	check(t, err)
+	if got.Status != order.Requested {
+		t.Fatalf("outside radius: got %s, want REQUESTED", got.Status)
+	}
+}
+
 func TestStaleAfterLockWait(t *testing.T) {
 	f := setup(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)

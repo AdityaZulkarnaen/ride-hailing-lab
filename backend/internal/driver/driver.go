@@ -46,7 +46,7 @@ func (s Store) UpdateLocation(ctx context.Context, id string, p Position) error 
 func (s Store) List(ctx context.Context, ids []string) ([]View, error) {
 	rows, err := s.DB.Query(ctx, `SELECT d.id, d.display_name,d.online,
  d.online AND NOT EXISTS(SELECT 1 FROM orders WHERE driver_id=d.id AND status IN ('MATCHED','PICKED_UP'))
- FROM drivers d WHERE d.run_id=$1 AND ($2::text[] IS NULL OR d.id::text=ANY($2)) ORDER BY d.id`, s.RunID, ids)
+ FROM drivers d WHERE d.run_id=$1 AND ($2::text[] IS NULL OR d.id=ANY($2::text[]::uuid[])) ORDER BY d.id`, s.RunID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -57,6 +57,9 @@ func (s Store) List(ctx context.Context, ids []string) ([]View, error) {
 		var v View
 		if err := rows.Scan(&v.ID, &v.Name, &v.Online, &v.Available); err != nil {
 			return nil, err
+		}
+		if ids != nil && !v.Available {
+			continue
 		}
 		views = append(views, v)
 		keys = append(keys, v.ID)
