@@ -1,0 +1,84 @@
+import { test, expect } from "@playwright/test";
+
+// Browser tests use local synthetic tiles. No requests to public tile servers.
+test.beforeEach(async ({ page }) => {
+  await page.route("https://tile.openstreetmap.org/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><rect width="256" height="256" fill="#e6ece3"/><path d="M0 160H256M50 0V256M195 0V256M0 220L256 15" stroke="white" stroke-width="6"/></svg>',
+    }),
+  );
+});
+
+for (const [width, height] of [
+  [1366, 768],
+  [390, 844],
+]) {
+  test("Jakarta booking " + width, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByText("Terhubung", { exact: true })).toBeVisible({
+      timeout: 12000,
+    });
+    const map = page.locator(".leaflet-container");
+    await expect(map.getByText("© OpenStreetMap contributors")).toBeVisible();
+    await expect(page.locator(".vehicle").first()).toBeVisible({
+      timeout: 10000,
+    });
+    expect(await page.locator("body").evaluate((b) => b.scrollWidth)).toBe(
+      width,
+    );
+    await page.screenshot({ path: testInfo.outputPath("booking.png") });
+    const box = await map.boundingBox();
+    if (!box) throw new Error("Map not visible");
+    // Pick two unobstructed points, avoiding any moving markers.
+    for (const ratio of [0.37, 0.63]) {
+      const x = Math.round(box.width * ratio);
+      let y = Math.round(box.height * ratio);
+      for (let i = 0; i < 6; i++) {
+        const free = await page.evaluate(
+          ([x, y]) =>
+            !document
+              .elementFromPoint(x, y)
+              ?.closest(".leaflet-marker-icon,button"),
+          [box.x + x, box.y + y],
+        );
+        if (free) break;
+        y += 10;
+      }
+      await map.click({ position: { x, y } });
+    }
+    await expect(page.getByText("Rute perjalanan")).toBeVisible();
+    await expect(page.getByText("Rute mobil melalui OSRM")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Pesan perjalanan" }),
+    ).toBeEnabled();
+    await page.screenshot({ path: testInfo.outputPath("route.png") });
+    await page.getByRole("button", { name: "Kontrol simulasi" }).click();
+    await expect(page.getByLabel("Jumlah driver")).toBeVisible();
+    await page.getByRole("button", { name: "Tutup kontrol" }).click();
+    await page.getByRole("button", { name: "Hapus" }).click();
+    await page.getByRole("button", { name: /Monumen Nasional/ }).click();
+    await page.getByRole("button", { name: /Bundaran HI/ }).click();
+    await expect(page.getByText("4,01 km")).toBeVisible();
+    await page.getByRole("button", { name: "Pesan perjalanan" }).click();
+    await expect(
+      page.getByText(/Mencari driver|Driver menjemput|Dalam perjalanan/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Driver menjemput|Dalam perjalanan/),
+    ).toBeVisible({ timeout: 15000 });
+    await page.screenshot({ path: testInfo.outputPath("matched.png") });
+    await page.context().setOffline(true);
+    await expect(page.getByText("Menyambungkan ulang")).toBeVisible({
+      timeout: 8000,
+    });
+    await page.context().setOffline(false);
+    await expect(page.getByText("Terhubung", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    expect(await page.locator(".vehicle").count()).toBe(
+      (await (await page.request.get("/api/simulation")).json()).driver_count,
+    );
+  });
+}
