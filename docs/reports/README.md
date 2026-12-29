@@ -5,6 +5,7 @@
 - [Tahap 0 · Pemeriksaan dokumentasi](tahap-0.md)
 - [Tahap 1 · Core order dan matching](tahap-1.md)
 - [Tahap 2 · Rute Jakarta, simulator dan dashboard](tahap-2.md)
+- [Tahap 3 · Harga, quote dan lonjakan demand](tahap-3.md)
 
 Gunakan satu laporan Markdown untuk setiap tahap implementasi. Bedakan hasil observasi dan perkiraan. Tautkan data mentah tanpa rahasia, termasuk keluaran gagal.
 

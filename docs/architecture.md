@@ -4,7 +4,7 @@
 
 Satu Go module melayani dua proses. Entry point menyusun dependency. Aturan bisnis berada di paket domain sehingga jalur HTTP dan pekerjaan latar dapat memanggil fungsi transaksi yang sama. Simulator berperan sebagai klien biasa saat melakukan aksi bisnis.
 
-Diagram menunjukkan arsitektur target. Sampai Tahap 2, worker menjalankan matching dan simulator. Event masih tersimpan di outbox PostgreSQL. Publisher, Kafka dan consumer dijadwalkan pada Tahap 4.
+Diagram menunjukkan arsitektur target. Sampai Tahap 3, worker menjalankan matching, simulator dan pengumpulan sampel harga per sel. Event masih tersimpan di outbox PostgreSQL. Publisher, Kafka dan consumer dijadwalkan pada Tahap 4.
 
 ```mermaid
 flowchart LR

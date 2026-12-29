@@ -2,7 +2,7 @@
 
 [Beranda](../README.md) · [Tahapan](../BUILDPLAN.md)
 
-## Tahap 2
+## Tahap 3
 
 Jalankan perintah dari root repo di PowerShell. Docker Desktop harus menjalankan container Linux. Go dan PostgreSQL lokal tidak diperlukan.
 
@@ -70,7 +70,7 @@ Versi modul Go terkunci di go.mod dan go.sum. Tag image mengikuti versi minor. L
 
 - `configs/app.yaml` mengatur alamat layanan, batas area, timeout dan koneksi. Rahasia berasal dari lingkungan.
 - `configs/matching.yaml` mengatur radius, batas kandidat, umur posisi 30 detik, polling dan kecepatan fallback.
-- `configs/simulation.yaml` mengatur pusat sebaran, tick, kecepatan simulasi, interval SSE dan batas input. Seed, jumlah driver dan laju dipilih saat start. Konfigurasi harga menyusul pada Tahap 3.
+- `configs/simulation.yaml` mengatur pusat sebaran, tick, kecepatan simulasi, interval SSE dan batas input. Seed, jumlah driver dan laju dipilih saat start. `configs/pricing.yaml` mengatur tarif, TTL quote, ukuran sel, interval sampel dan batas lonjakan. Lihat [uji lonjakan di sesi terpisah](reports/tahap-3.md).
 - Validasi konfigurasi sebelum proses menerima pekerjaan. Laporkan nama parameter bermasalah tanpa menulis rahasia. Simpan konfigurasi efektif tanpa rahasia bersama hasil eksperimen.
 - Gunakan nama proyek Compose, database, namespace Redis, topik dan volume terpisah untuk pengujian. Jangan reset volume pengembangan saat mengulang tes. Simpan PBF dan hasil OSRM di `data/osrm/` di luar Git.
 

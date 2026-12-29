@@ -46,9 +46,9 @@ Partial unique index tetap berlaku saat dua proses membaca kandidat yang sama. V
 
 **Tahap 2.** [Migrasi 002](../backend/migrations/002_simulation.sql) mengarsipkan sesi awal dan menambahkan state, seed, driver_count, orders_per_minute, tick serta checkpoint JSONB pada runs. Checkpoint berisi progres armada dan jumlah order otomatis. Satu sesi READY baru dibuat tanpa menghapus order atau event historis.
 
-**Tahap 3.** Tambahkan quotes dengan id, run_id, pickup, destination, distance_meters, duration_seconds, estimator, is_estimate, cell_id, surge_bps, fare_breakdown, total_idr, created_at dan expires_at. Simpan geometri atau referensi rute yang dipakai untuk pratinjau. Tambahkan quote_id unik, fare_idr dan sumber harga pada orders. FK memastikan quote berasal dari sesi yang sama.
+**Tahap 3.** [Migrasi 003](../backend/migrations/003_pricing.sql) menyimpan titik, cell_id, total_idr BIGINT, created_at dan expires_at pada quotes. Kolom route JSONB berisi jarak, durasi, estimator dan geometri. Kolom fare_breakdown JSONB memuat komponen IDR dan surge_bps. Orders memiliki quote_id unik, fare_idr BIGINT dan price_source. FK gabungan run_id dan quote_id menjaga batas sesi. Kolom runs.spike menyimpan jadwal lonjakan.
 
-Untuk data lama, tandai order sebelum migrasi sebagai `legacy`, pertahankan harga kosong dan arsipkan sesi awal sebelum demo baru. Setelah pengarsipan, tambahkan constraint `CHECK (quote_id IS NOT NULL AND fare_idr IS NOT NULL) NOT VALID` agar penulisan baru wajib memiliki quote dan tarif tanpa memvalidasi ulang baris lama. Larang perubahan bisnis pada sesi arsip. Jangan mengarang nilai tarif lama. Uji migrasi dari dataset Tahap 2 dan dari kondisi kosong.
+Migrasi mengarsipkan sesi aktif, membuat sesi READY dan menandai order lama sebagai `legacy`. Harga dan quote_id historis tetap NULL. Constraint require_quote memakai NOT VALID agar penulisan baru wajib memiliki quote dan harga tanpa mengubah data lama.
 
 Perhatikan bahwa [aturan NOT VALID pada PostgreSQL](https://www.postgresql.org/docs/17/sql-altertable.html) tetap memeriksa update terhadap baris lama. Karena itu, selesaikan penandaan data lama sebelum memasang constraint tersebut.
 
@@ -63,7 +63,7 @@ Perhatikan bahwa [aturan NOT VALID pada PostgreSQL](https://www.postgresql.org/d
 | Pembayaran | Periksa order, simpan kunci, hasil dan event pembayaran |
 | Consumer | Catat pemrosesan event bersama efek lokal seperti notifikasi |
 
-Gunakan transaksi singkat READ COMMITTED dengan row lock dan kondisi pada perubahan. Matching mengunci order lalu driver. Saat INSERT atau UPDATE order dan driver, trigger guard_run memeriksa state dan mengambil FOR SHARE pada sesi aktif. Pause dan reset meminta FOR UPDATE pada sesi, tanpa mengunci ulang order atau driver. Sejak Tahap 3, konsumsi quote akan mengunci quote sebelum membuat order. Jangan membuka transaksi ketika menunggu OSRM atau Kafka.
+Gunakan transaksi singkat READ COMMITTED dengan row lock dan kondisi pada perubahan. Matching mengunci order lalu driver. Saat INSERT atau UPDATE order dan driver, trigger guard_run memeriksa state dan mengambil FOR SHARE pada sesi aktif. Pause dan reset meminta FOR UPDATE pada sesi, tanpa mengunci ulang order atau driver. Sejak Tahap 3, konsumsi quote mengunci quote sebelum membuat order. Jangan membuka transaksi ketika menunggu OSRM atau Kafka.
 
 ## Data sementara di Redis
 

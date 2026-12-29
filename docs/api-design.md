@@ -2,7 +2,7 @@
 
 [Arsitektur](architecture.md) · [Status](state-machine.md) · [Harga](pricing.md) · [Event](events.md)
 
-Endpoint Tahap 1 dan 2 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
+Endpoint Tahap 1 sampai 3 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
 
 ## Konvensi
 
@@ -17,7 +17,7 @@ Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, ti
 | 1 | PATCH /drivers/{id} | online → 200. Offline mencegah matching baru |
 | 1 | PUT /drivers/{id}/location | lat, lon, observed_at → 204. Tolak laporan lebih lama dari posisi tersimpan |
 | 1 | GET /drivers | 200 daftar driver dengan pengamatan terakhir dan ketersediaan |
-| 1 | POST /orders | 201 dengan id dan status REQUESTED. Body berubah pada Tahap 3 |
+| 1 | POST /orders | 201 dengan id dan status REQUESTED. Wajib quote_id sejak Tahap 3 |
 | 1 | GET /orders/{id} | 200 status, version, titik, driver dan estimasi jemput jika sudah ada |
 | 1 | GET /orders?active=true | 200 order REQUESTED, MATCHED dan PICKED_UP |
 | 1 | POST /orders/{id}/cancel | Body kosong atau reason opsional → 200 CANCELLED jika diizinkan. Tahap 1 hanya menyimpan status dan waktu pembatalan |
@@ -40,7 +40,7 @@ Matching adalah operasi worker. Klien tidak boleh menentukan driver saat membuat
 
 ## Perubahan kontrak pemesanan
 
-Pada Tahap 1–2, `POST /orders` menerima objek berikut. Bentuk yang sama digunakan oleh `POST /routes` dan `POST /quotes` setelah tersedia.
+Gunakan isi berikut untuk `POST /routes` dan `POST /quotes`. Order sejak Tahap 3 hanya menerima quote_id.
 
 ```json
 {
@@ -82,7 +82,7 @@ Mulai saat itu `POST /orders` hanya menerima body berikut. Tolak koordinat, driv
 {"quote_id":"66753a91-85c8-4da7-a799-23d85aabd11e"}
 ```
 
-Jika respons sukses hilang di jaringan, percobaan kedua mendapat 409 QUOTE_USED dengan order_id yang telah terbentuk. Klien mengambil order tersebut. Jika quote kedaluwarsa, minta penawaran baru dan tunggu konfirmasi harga.
+Jika respons sukses hilang di jaringan, percobaan kedua mendapat 409 QUOTE_USED dengan error.order_id yang telah terbentuk. Klien mengambil order tersebut. Jika quote kedaluwarsa, minta penawaran baru dan tunggu konfirmasi harga.
 
 Saat routing gagal, objek route menyertakan alasan dan garis dua titik. Order dengan ETA jemput fallback menyertakan `pickup_estimator` dan `pickup_is_estimate` secara terpisah.
 
@@ -111,11 +111,25 @@ Saat routing gagal, objek route menyertakan alasan dan garis dua titik. Order de
 | 409 | QUOTE_USED, QUOTE_EXPIRED | Tampilkan order sebelumnya atau minta quote baru |
 | 409 | IDEMPOTENCY_CONFLICT, ALREADY_PAID | Periksa input dan hasil yang tersimpan |
 | 422 | OUTSIDE_AREA, INVALID_COORDINATES | Perbaiki pilihan titik |
+| 409 | SPIKE_ACTIVE | Tunggu lonjakan sebelumnya selesai |
+| 503 | SURGE_UNAVAILABLE | Tunggu pricing_ready sebelum meminta quote baru |
 | 503 | DEPENDENCY_UNAVAILABLE | Tampilkan gangguan dan coba ulang sesuai sifat operasi |
 
 Pembayaran FAILED adalah hasil bisnis yang sudah tersimpan. Gangguan 503 dapat dicoba lagi dengan kunci sama. Lihat [aturan payment](events.md).
 
+## Lonjakan dan zona
+
+`GET /surge` mengembalikan daftar sel yang dilacak, termasuk pengali, waktu sampel dan empat sudut polygon berbentuk objek lat/lon. `GET /surge?lat=-6.1754&lon=106.8272` mengembalikan daftar berisi satu sel untuk titik itu, termasuk saat tarif normal. Ambil cell_id hasilnya untuk `POST /simulation/spikes` dengan X-Run-Id pada sesi RUNNING.
+
+```json
+{"cell_id":"16:22","extra_orders_per_minute":60,"duration_seconds":30}
+```
+
+Respons 202 menyertakan start_tick dan end_tick eksklusif. Satu sesi dapat memiliki satu lonjakan aktif sekaligus. Gunakan nilai positif dalam batas konfigurasi yang menghasilkan setidaknya satu order.
+
 ## Sinkronisasi dashboard
+
+Sejak Tahap 3, snapshot juga memuat `pricing_ready`, `surge_cells` untuk sel di atas 1×, `spike_orders_per_minute` dan `spike_duration_seconds`. Objek simulation dapat menyertakan jadwal spike. Pemesanan memakai harga dari respons quote, bukan pengali terbaru di snapshot.
 
 `GET /events` mengirim `snapshot` saat tersambung, saat run_id berubah, atau jika nomor urut terlewat. Event `update` juga berisi keadaan lengkap. Klien mengganti daftar driver dan order aktif sehingga marker yang tidak ada lagi otomatis hilang. Gunakan `GET /snapshot` untuk memeriksa bentuk data yang sama tanpa membuka stream.
 

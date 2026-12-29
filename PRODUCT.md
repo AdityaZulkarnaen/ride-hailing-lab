@@ -20,7 +20,7 @@ Pemesanan menjadi fokus layar. Kontrol simulasi dibuka saat dibutuhkan. Pengguna
 
 ## Capabilities and Constraints
 
-Simulator memakai HTTP API yang sama dengan UI. Data sintetis saja. Tampilkan atribusi OpenStreetMap, status koneksi, dan tanda perkiraan saat OSRM gagal. Harga serta pembayaran mengikuti tahapan [PRD](PRD.md).
+Simulator memakai HTTP API yang sama dengan UI. Data sintetis saja. Tampilkan atribusi OpenStreetMap, status koneksi, dan tanda perkiraan saat OSRM gagal. Gunakan bahasa Inggris untuk UI. Rincian harga dan waktu kedaluwarsa berasal dari quote. Pembayaran mengikuti tahapan [PRD](PRD.md).
 
 ## Evidence on Hand
 

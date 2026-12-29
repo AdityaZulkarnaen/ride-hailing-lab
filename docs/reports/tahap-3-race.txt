@@ -1,0 +1,231 @@
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/cmd/api	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/cmd/worker	[no test files]
+=== RUN   TestConfig
+--- PASS: TestConfig (0.02s)
+=== RUN   TestConfig
+--- PASS: TestConfig (0.02s)
+=== RUN   TestConfig
+--- PASS: TestConfig (0.01s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/config	1.069s
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/driver	1.019s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/httpapi	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/matching	[no test files]
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/order	1.027s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/platform	[no test files]
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/pricing	1.025s
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.01s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.12s)
+    --- PASS: TestFallback/bad_json (0.00s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.00s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.00s)
+    --- PASS: TestFallback/timeout (0.10s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.00s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.15s)
+    --- PASS: TestFallback/bad_json (0.02s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.01s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.01s)
+    --- PASS: TestFallback/timeout (0.12s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.01s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.13s)
+    --- PASS: TestFallback/bad_json (0.00s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.01s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.01s)
+    --- PASS: TestFallback/timeout (0.10s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/routing	1.454s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/session	[no test files]
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/simulator	1.035s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/migrations	[no test files]
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (5.35s)
+    --- PASS: TestHundredOrders/concurrent_claims (1.57s)
+    --- PASS: TestHundredOrders/polling_worker (3.79s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.21s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.25s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.21s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.25s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.26s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.25s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.27s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.28s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (0.36s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.26s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.35s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.26s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.27s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.14s)
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (5.49s)
+    --- PASS: TestHundredOrders/concurrent_claims (1.46s)
+    --- PASS: TestHundredOrders/polling_worker (4.03s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.26s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.28s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.32s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.23s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.23s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.28s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.16s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.22s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (0.48s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.21s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.53s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.24s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.23s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.14s)
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:138: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (5.91s)
+    --- PASS: TestHundredOrders/concurrent_claims (1.80s)
+    --- PASS: TestHundredOrders/polling_worker (4.11s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.23s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.16s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.21s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.19s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.20s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.23s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.20s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.20s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (0.38s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.20s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.36s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.22s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.24s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.19s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/tests/integration	34.468s

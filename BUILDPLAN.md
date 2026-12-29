@@ -45,13 +45,15 @@
 
 **Prasyarat** Rute, timestamp dan kontrol simulasi sudah tersedia.
 
-- [ ] Tambahkan konfigurasi harga, grid, sampel Redis, EMA, tarif minimum dan pembulatan integer.
-- [ ] Migrasikan data lama sesuai [rencana skema](docs/database.md). Tambahkan quote terkunci dengan expiry dan konsumsi atomik.
-- [ ] Alihkan API, UI, simulator dan fixture ke quote_id. Hilangkan jalur pemesanan langsung untuk order baru.
-- [ ] Tampilkan rincian harga, hitung mundur, zona berwarna dan pengali. Hubungkan pemicu lonjakan dengan generator backend.
-- [ ] Uji harga, batas waktu, penggunaan quote serentak, pemulihan surge dan regresi 100 order dengan 100 quote berbeda. Perbarui README dan laporan.
+- [x] Tambahkan konfigurasi harga, grid, sampel Redis, EMA, tarif minimum dan pembulatan integer.
+- [x] Migrasikan data lama sesuai [rencana skema](docs/database.md). Tambahkan quote terkunci dengan expiry dan konsumsi atomik.
+- [x] Alihkan API, UI, simulator dan fixture ke quote_id. Hilangkan jalur pemesanan langsung untuk order baru.
+- [x] Tampilkan rincian harga, hitung mundur, zona berwarna dan pengali. Hubungkan pemicu lonjakan dengan generator backend.
+- [x] Uji harga, batas waktu, penggunaan quote serentak, pemulihan surge dan regresi 100 order dengan 100 quote berbeda. Perbarui README dan laporan.
 
 **Lulus AC-07, AC-08** bila harga terkunci dapat ditelusuri ke komponennya, satu quote hanya menghasilkan satu order dan pengali merespons perubahan beban tanpa melewati batas.
+
+[Hasil pemeriksaan Tahap 3](docs/reports/tahap-3.md) memuat pengujian quote, surge, tampilan bahasa Inggris dan regresi konkurensi.
 
 ## Tahap 4 · Pengiriman event dan pembayaran
 
