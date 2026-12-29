@@ -15,7 +15,37 @@ x-ready: &ready
   redis:
     condition: service_healthy
 
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-backend:local
+  environment: *env
+  volumes:
+    - ./configs:/configs:ro
+
 services:
+  migrate:
+    <<: *backend
+    build: ./backend
+    command: ["/bin/api", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *backend
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+    depends_on:
+      <<: *ready
+      migrate:
+        condition: service_completed_successfully
+  worker:
+    <<: *backend
+    pull_policy: never
+    command: ["/bin/worker"]
+    depends_on:
+      <<: *ready
+      migrate:
+        condition: service_completed_successfully
   postgres:
     image: postgres:17-alpine
     environment:
@@ -47,7 +77,7 @@ services:
       - ./configs:/configs:ro
       - modules:/go/pkg/mod
       - builds:/root/.cache/go-build
-    command: ["go", "test", "./..."]
+    command: ["go", "test", "-tags=integration", "-count=1", "./..."]
 
 volumes:
   pgdata:
