@@ -41,51 +41,51 @@ import {
 const JakartaMap = dynamic(() => import("../components/Map"), { ssr: false });
 const places = [
   {
-    name: "Monumen Nasional",
+    name: "National Monument",
     area: "Gambir",
     lat: -6.1754,
     lon: 106.8272,
     Icon: Landmark,
   },
   {
-    name: "Bundaran HI",
+    name: "Hotel Indonesia Roundabout",
     area: "Menteng",
     lat: -6.195,
     lon: 106.823,
     Icon: MapPin,
   },
   {
-    name: "Stasiun Gambir",
+    name: "Gambir Station",
     area: "Gambir",
     lat: -6.1768,
     lon: 106.8305,
     Icon: TrainFront,
   },
   {
-    name: "Taman Suropati",
+    name: "Suropati Park",
     area: "Menteng",
     lat: -6.1994,
     lon: 106.8321,
     Icon: Trees,
   },
 ];
-const liveLabels = { READY: "Siap", RUNNING: "Berjalan", PAUSED: "Dijeda" };
+const liveLabels = { READY: "Ready", RUNNING: "Running", PAUSED: "Paused" };
 
 function Activity({ frame }: { frame: Frame }) {
   const counts = [
-    ["Tersedia", "available", frame.drivers.filter((d) => d.available).length],
+    ["Available", "available", frame.drivers.filter((d) => d.available).length],
     [
-      "Menjemput",
+      "Picking up",
       "pickup",
       frame.orders.filter((o) => o.status === "MATCHED").length,
     ],
     [
-      "Mengantar",
+      "On trip",
       "enroute",
       frame.orders.filter((o) => o.status === "PICKED_UP").length,
     ],
     [
-      "Menunggu",
+      "Waiting",
       "waiting",
       frame.orders.filter((o) => o.status === "REQUESTED").length,
     ],
@@ -187,7 +187,7 @@ export default function Home() {
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError("Status perjalanan belum tersedia.");
+          setError("Trip status is currently unavailable.");
       });
     return () => controller.abort();
   }, [ride?.id, active?.id, terminal, online, frame?.seq]);
@@ -221,7 +221,7 @@ export default function Home() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal terhubung ke API.");
+      setError(e instanceof Error ? e.message : "Could not connect to the API.");
     } finally {
       setPending(false);
     }
@@ -257,13 +257,13 @@ export default function Home() {
       >
         <span className={first ? "point-icon start" : "point-icon finish"} />
         <span>
-          <small>{first ? "Titik jemput" : "Tujuan"}</small>
+          <small>{first ? "Pickup" : "Destination"}</small>
           <strong>
             {place
               ? place.name || coords(place)
               : first
-                ? "Pilih titik jemput"
-                : "Pilih tujuan"}
+                ? "Choose pickup"
+                : "Choose destination"}
           </strong>
         </span>
       </button>
@@ -286,14 +286,14 @@ export default function Home() {
           <div className="connection" role="status">
             <i className={"dot " + (online ? "available" : "waiting")} />
             {online
-              ? "Terhubung"
+              ? "Connected"
               : frame
-                ? "Menyambungkan ulang"
-                : "Menghubungkan"}
+                ? "Reconnecting"
+                : "Connecting"}
           </div>
           <button
             className={"control-btn " + (settings ? "opened" : "")}
-            aria-label="Kontrol simulasi"
+            aria-label="Simulation controls"
             aria-expanded={settings}
             disabled={!session}
             onClick={() => {
@@ -302,12 +302,12 @@ export default function Home() {
             }}
           >
             <SlidersHorizontal size={17} />
-            <span>Kontrol simulasi</span>
+            <span>Simulation controls</span>
           </button>
         </div>
       </header>
       <div className="workspace">
-        <section className="map-space" aria-label="Peta Jakarta">
+        <section className="map-space" aria-label="Jakarta map">
           <JakartaMap
             frame={frame}
             pickup={pickup}
@@ -331,21 +331,21 @@ export default function Home() {
             aria-expanded={showList}
           >
             <List size={18} />
-            Order aktif <b>{frame?.orders.length ?? 0}</b>
+            Active orders <b>{frame?.orders.length ?? 0}</b>
           </button>
           {showList && (
             <div className="order-list surface">
               <div className="row between">
-                <h3>Order aktif</h3>
+                <h3>Active orders</h3>
                 <button
                   className="icon-btn"
-                  aria-label="Tutup daftar"
+                  aria-label="Close list"
                   onClick={() => setShowList(false)}
                 >
                   <X />
                 </button>
               </div>
-              {!frame?.orders.length && <p>Belum ada order aktif.</p>}
+              {!frame?.orders.length && <p>No active orders.</p>}
               {frame?.orders.map((o) => (
                 <button key={o.id} onClick={() => inspect(o)}>
                   <span>#{o.id.slice(0, 6)}</span>
@@ -368,24 +368,24 @@ export default function Home() {
         <section className="booking">
           <div className="scroll">
             <div className="row between">
-              <h1>{current ? "Perjalanan" : "Mau ke mana?"}</h1>
+              <h1>{current ? "Your trip" : "Where to?"}</h1>
               {(pickup || destination) && !pending && (
                 <button onClick={clear} className="text-btn">
-                  {current ? "Pesan lagi" : "Hapus"}
+                  {current ? "Book another" : "Clear"}
                 </button>
               )}
             </div>
             <p className="intro">
               {current
-                ? "Pantau status perjalanan di peta."
-                : "Pilih titik di peta atau gunakan lokasi cepat."}
+                ? "Follow your ride on the map."
+                : "Select points on the map or use a shortcut."}
             </p>
             <div className="stops">
               {locationInput("pickup", pickup)}
               {!current && (
                 <button
                   className="swap"
-                  aria-label="Tukar lokasi"
+                  aria-label="Swap locations"
                   disabled={pending || (!pickup && !destination)}
                   onClick={() => {
                     setPickup(destination);
@@ -402,7 +402,7 @@ export default function Home() {
             </div>
             {!current && (
               <button className="manual-btn" onClick={() => setManual(!manual)}>
-                {manual ? "Tutup input koordinat" : "Masukkan koordinat"}
+                {manual ? "Hide coordinates" : "Enter coordinates"}
               </button>
             )}
             {manual && !current && (
@@ -421,7 +421,7 @@ export default function Home() {
                 <input
                   name="lat"
                   type="number"
-                  aria-label="Lintang"
+                  aria-label="Latitude"
                   required
                   step="any"
                   min={-6.38}
@@ -431,14 +431,14 @@ export default function Home() {
                 <input
                   name="lon"
                   type="number"
-                  aria-label="Bujur"
+                  aria-label="Longitude"
                   required
                   step="any"
                   min={106.68}
                   max={106.979999}
                   placeholder="106.8272"
                 />
-                <button aria-label="Gunakan koordinat">
+                <button aria-label="Use coordinates">
                   <Check size={18} />
                 </button>
               </form>
@@ -455,24 +455,24 @@ export default function Home() {
                 </p>
                 {current.status === "MATCHED" && (
                   <p>
-                    ETA jemput {minutes(current.pickup_eta_seconds ?? 0)}
-                    {current.pickup_is_estimate ? " · Perkiraan" : ""}
+                    Pickup ETA {minutes(current.pickup_eta_seconds ?? 0)}
+                    {current.pickup_is_estimate ? " · Estimate" : ""}
                   </p>
                 )}
               </div>
             )}
-            {routing && <p className="notice">Menghitung rute…</p>}
+            {routing && <p className="notice">Calculating route…</p>}
             {route && (
               <section className="summary">
-                <h3>Rute perjalanan</h3>
+                <h3>Trip details</h3>
                 <div className="figures">
                   <div>
                     <span>
                       <RouteIcon size={16} />
-                      Jarak
+                      Distance
                     </span>
                     <strong>
-                      {(route.distance_meters / 1000).toLocaleString("id-ID", {
+                      {(route.distance_meters / 1000).toLocaleString("en-US", {
                         maximumFractionDigits: 2,
                       })}{" "}
                       km
@@ -481,21 +481,21 @@ export default function Home() {
                   <div>
                     <span>
                       <Clock3 size={16} />
-                      Durasi
+                      Duration
                     </span>
                     <strong>{minutes(route.duration_seconds)}</strong>
                   </div>
                 </div>
                 <p className={route.is_estimate ? "warning" : ""}>
                   {route.is_estimate
-                    ? "Perkiraan garis lurus. Rute jalan belum tersedia."
-                    : "Rute mobil melalui OSRM"}
+                    ? "Straight-line estimate. Road routing is unavailable."
+                    : "Driving route via OSRM"}
                 </p>
               </section>
             )}
             {!current && (!pickup || !destination) && (
               <section className="quick">
-                <h3>Lokasi cepat</h3>
+                <h3>Quick picks</h3>
                 {places.map(({ Icon, area, ...place }) => (
                   <button
                     key={place.name}
@@ -507,7 +507,7 @@ export default function Home() {
                     </span>
                     <span className="place-name">
                       {place.name}
-                      <small>{area}, Jakarta Pusat</small>
+                      <small>{area}, Central Jakarta</small>
                     </span>
                     <ChevronRight className="ml-auto" size={16} />
                   </button>
@@ -525,7 +525,7 @@ export default function Home() {
                       setError("");
                     }}
                   >
-                    Coba lagi
+                    Try again
                   </button>
                 )}
               </p>
@@ -534,18 +534,18 @@ export default function Home() {
           <footer>
             <div className="session-line">
               <span>
-                Simulasi{" "}
+                Simulation{" "}
                 {session ? liveLabels[session.state].toLowerCase() : ""}
               </span>
               <span>
                 {session?.state === "READY"
                   ? defaults.driver_count
                   : (session?.driver_count ?? 0)}{" "}
-                driver ·{" "}
+                drivers ·{" "}
                 {session?.state === "READY"
                   ? defaults.orders_per_minute
                   : (session?.orders_per_minute ?? 0)}{" "}
-                order/menit
+                orders/min
               </span>
             </div>
             {!running && !terminal ? (
@@ -561,8 +561,8 @@ export default function Home() {
               >
                 <Play />
                 {session?.state === "PAUSED"
-                  ? "Lanjutkan simulasi"
-                  : "Mulai simulasi"}
+                  ? "Resume simulation"
+                  : "Start simulation"}
               </button>
             ) : !current ? (
               <button
@@ -570,13 +570,13 @@ export default function Home() {
                 disabled={!online || pending || !route}
                 onClick={book}
               >
-                Pesan perjalanan
+                Book ride
                 <ArrowRight />
               </button>
             ) : terminal ? (
               <button className="primary" onClick={clear}>
                 <Flag />
-                Perjalanan baru
+                New trip
               </button>
             ) : current.status !== "PICKED_UP" ? (
               <button
@@ -593,11 +593,11 @@ export default function Home() {
                   )
                 }
               >
-                Batalkan pesanan
+                Cancel ride
               </button>
             ) : (
               <button className="secondary" onClick={() => setShowList(true)}>
-                Lihat order aktif
+                View active orders
               </button>
             )}
           </footer>

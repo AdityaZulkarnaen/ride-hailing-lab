@@ -104,17 +104,17 @@ function Tools() {
       }}
     >
       <button
-        title="Pusatkan Jakarta"
-        aria-label="Pusatkan Jakarta"
+        title="Center on Jakarta"
+        aria-label="Center on Jakarta"
         onClick={() => map.setView(center, 14)}
       >
         <Crosshair size={19} />
       </button>
       <div>
-        <button aria-label="Perbesar" onClick={() => map.zoomIn()}>
+        <button aria-label="Zoom in" onClick={() => map.zoomIn()}>
           <Plus size={19} />
         </button>
-        <button aria-label="Perkecil" onClick={() => map.zoomOut()}>
+        <button aria-label="Zoom out" onClick={() => map.zoomOut()}>
           <Minus size={19} />
         </button>
       </div>
@@ -156,7 +156,7 @@ export default function JakartaMap(props: Props) {
       <Tools />
       {tileError && (
         <div className="tile-error">
-          Peta gagal dimuat. Cek koneksi internet.
+          Map tiles failed to load. Check your connection.
         </div>
       )}
       {route && (
@@ -195,14 +195,14 @@ export default function JakartaMap(props: Props) {
             <Popup>
               <strong>{d.display_name}</strong>
               <br />
-              {ride ? statusLabel[ride.status] : "Tersedia"}
-              {d.location.is_estimate ? " · Perkiraan" : ""}
+              {ride ? statusLabel[ride.status] : "Available"}
+              {d.location.is_estimate ? " · Estimate" : ""}
               {ride && (
                 <button
                   className="popup-action"
                   onClick={() => props.onInspect(ride.id)}
                 >
-                  Lihat perjalanan
+                  View trip
                 </button>
               )}
             </Popup>
@@ -217,7 +217,7 @@ export default function JakartaMap(props: Props) {
             icon={o.id === selected ? waitingPassenger : person}
             zIndexOffset={o.id === selected ? 650 : 0}
             position={latlng(o.pickup)}
-            title="Penumpang menunggu"
+            title="Waiting passenger"
           >
             <Popup>
               <strong>{statusLabel[o.status]}</strong>
@@ -227,7 +227,7 @@ export default function JakartaMap(props: Props) {
                 className="popup-action"
                 onClick={() => props.onInspect(o.id)}
               >
-                Lihat perjalanan
+                View trip
               </button>
             </Popup>
           </Marker>
@@ -240,7 +240,7 @@ export default function JakartaMap(props: Props) {
             position={latlng(pickup)}
             icon={origin}
             zIndexOffset={500}
-            title="Titik jemput"
+            title="Pickup"
           />
         )}
       {destination && (
@@ -248,7 +248,7 @@ export default function JakartaMap(props: Props) {
           position={latlng(destination)}
           icon={end}
           zIndexOffset={500}
-          title="Tujuan"
+          title="Destination"
         />
       )}
     </MapContainer>

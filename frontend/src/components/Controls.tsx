@@ -43,10 +43,10 @@ export function Controls({ simulation: s, pending, close, control }: Props) {
       }}
     >
       <div className="row between">
-        <h2>Kontrol simulasi</h2>
+        <h2>Simulation controls</h2>
         <button
           className="icon-btn"
-          aria-label="Tutup kontrol"
+          aria-label="Close controls"
           type="button"
           onClick={close}
         >
@@ -55,19 +55,19 @@ export function Controls({ simulation: s, pending, close, control }: Props) {
       </div>
       <p>
         {ready
-          ? "Atur armada dan permintaan otomatis."
-          : "Reset untuk mengubah pengaturan sesi."}
+          ? "Set the fleet size and automatic order rate."
+          : "Reset the session to change these settings."}
       </p>
-      {field("driver_count", "Jumlah driver", 1, 100)}
-      {field("orders_per_minute", "Order otomatis / menit", 0, 60)}
+      {field("driver_count", "Number of drivers", 1, 100)}
+      {field("orders_per_minute", "Auto orders per minute", 0, 60)}
       {field("seed", "Random seed", 0, 2147483647)}
       <button disabled={pending} className="primary" type="submit">
         {running ? <Pause /> : <Play />}
         {ready
-          ? "Mulai simulasi"
+          ? "Start simulation"
           : running
-            ? "Jeda simulasi"
-            : "Lanjutkan simulasi"}
+            ? "Pause simulation"
+            : "Resume simulation"}
       </button>
       {!ready &&
         (!confirm ? (
@@ -78,14 +78,14 @@ export function Controls({ simulation: s, pending, close, control }: Props) {
             onClick={() => setConfirm(true)}
           >
             <RotateCcw />
-            Reset simulasi
+            Reset simulation
           </button>
         ) : (
           <div className="confirm">
-            <p>Arsipkan sesi ini dan kosongkan peta?</p>
+            <p>Archive this session and clear the map?</p>
             <div className="row between">
               <button type="button" onClick={() => setConfirm(false)}>
-                Kembali
+                Go back
               </button>
               <button
                 type="button"
@@ -93,7 +93,7 @@ export function Controls({ simulation: s, pending, close, control }: Props) {
                 disabled={pending}
                 onClick={() => control("reset")}
               >
-                Ya, reset
+                Yes, reset
               </button>
             </div>
           </div>

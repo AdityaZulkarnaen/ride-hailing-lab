@@ -51,13 +51,13 @@ export const defaults: Options = {
 };
 export const coords = (p: Point) => p.lat.toFixed(5) + ", " + p.lon.toFixed(5);
 export const point = ({ lat, lon }: Point) => ({ lat, lon });
-export const minutes = (s: number) => Math.max(1, Math.ceil(s / 60)) + " menit";
+export const minutes = (s: number) => Math.max(1, Math.ceil(s / 60)) + " min";
 export const statusLabel = {
-  REQUESTED: "Mencari driver",
-  MATCHED: "Driver menjemput",
-  PICKED_UP: "Dalam perjalanan",
-  CANCELLED: "Pesanan dibatalkan",
-  COMPLETED: "Perjalanan selesai",
+  REQUESTED: "Finding a driver",
+  MATCHED: "Driver on the way",
+  PICKED_UP: "On the way to destination",
+  CANCELLED: "Ride canceled",
+  COMPLETED: "Trip completed",
 };
 export async function request<T>(
   path: string,
@@ -75,14 +75,14 @@ export async function request<T>(
   if (!res.ok) {
     const code = (await res.json().catch(() => null))?.error?.code;
     const messages: Record<string, string> = {
-      OUTSIDE_AREA: "Pilih lokasi di dalam area Jakarta.",
-      INVALID_COORDINATES: "Pilih dua lokasi berbeda.",
-      INVALID_REQUEST: "Periksa kembali isian simulasi.",
-      NOT_RUNNING: "Jalankan simulasi sebelum memesan.",
-      INVALID_TRANSITION: "Status sudah berubah. Periksa kembali pesanan.",
-      RUN_CHANGED: "Sesi telah berubah. Pilih lokasi lagi.",
+      OUTSIDE_AREA: "Choose a location within the Jakarta service area.",
+      INVALID_COORDINATES: "Choose two different locations.",
+      INVALID_REQUEST: "Check your simulation settings.",
+      NOT_RUNNING: "Start the simulation before booking a ride.",
+      INVALID_TRANSITION: "The order status has changed. Check your ride.",
+      RUN_CHANGED: "The session has changed. Choose your locations again.",
     };
-    throw new Error(messages[code] || "API belum tersedia. Coba lagi.");
+    throw new Error(messages[code] || "The API is unavailable. Try again.");
   }
   return res.json();
 }

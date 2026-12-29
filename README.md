@@ -2,7 +2,7 @@
 
 Ride-Hailing Lab simulates ride requests in Jakarta. Use the live map to see how road networks affect pickup times and how the backend assigns drivers when many riders request a trip at once.
 
-Try a trip from Monumen Nasional to Bundaran HI. The two landmarks are about 2.23 km apart in a straight line, but OSRM calculated **4.01 km by road** on the [test dataset](docs/reports/tahap-2.md). That difference helps explain why the closest driver may take longer to arrive.
+Try a trip from the National Monument (Monas) to the Hotel Indonesia Roundabout. The two landmarks are about 2.23 km apart in a straight line, but OSRM calculated **4.01 km by road** on the [test dataset](docs/reports/tahap-2.md). That difference helps explain why the closest driver may take longer to arrive.
 
 **Stage 2 is complete.** The Go API and worker use PostgreSQL, Redis, and OSRM. The Next.js dashboard displays routes, passengers, and active orders and receives live updates through Server-Sent Events (SSE). [Stage 3](BUILDPLAN.md) will introduce fares, quotes, and surge pricing. Kafka and simulated payments are planned for Stage 4.
 
@@ -26,10 +26,8 @@ To skip the road data download, replace the first two commands with `docker comp
 
 ### Book a ride
 
-The dashboard uses Indonesian labels. The steps below include the button names you’ll see on screen.
-
-1. Open the [Jakarta dashboard](http://127.0.0.1:13000). Select **Mulai simulasi** (Start simulation) to use 16 drivers, 2 automatic orders per minute, and random seed 42. To change these defaults, open **Kontrol simulasi** (Simulation controls) before starting. Set the order rate to 0 for manual bookings only.
-2. Click the map once for pickup and once for the destination, or choose from the suggested locations. Review the route, distance, and travel time, then select **Pesan perjalanan** (Book a ride). The driver marker is blue on the way to pickup and purple during the trip.
+1. Open the [Jakarta dashboard](http://127.0.0.1:13000). Select **Start simulation** to use 16 drivers, 2 automatic orders per minute, and random seed 42. To change these defaults, open **Simulation controls** before starting. Set the order rate to 0 for manual bookings only.
+2. Click the map once for pickup and once for the destination, or choose from the suggested locations. Review the route, distance, and travel time, then select **Book ride**. The driver marker is blue on the way to pickup and purple during the trip.
 3. Close the tab, reopen the dashboard, and check the active orders list. The worker keeps running while the tab is closed. Pause stops the simulation temporarily. Reset archives the session and its history, then creates an empty session.
 
 ## How it works and design trade-offs

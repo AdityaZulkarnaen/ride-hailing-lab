@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Ride-Hailing Lab · Jakarta",
   description:
-    "Pilih rute di Jakarta dan pantau perjalanan driver simulasi secara langsung.",
+    "Plan a ride in Jakarta and follow simulated drivers in real time.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

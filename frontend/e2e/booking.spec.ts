@@ -17,7 +17,7 @@ for (const [width, height] of [
   test("Jakarta booking " + width, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await expect(page.getByText("Terhubung", { exact: true })).toBeVisible({
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible({
       timeout: 12000,
     });
     const map = page.locator(".leaflet-container");
@@ -48,33 +48,33 @@ for (const [width, height] of [
       }
       await map.click({ position: { x, y } });
     }
-    await expect(page.getByText("Rute perjalanan")).toBeVisible();
-    await expect(page.getByText("Rute mobil melalui OSRM")).toBeVisible();
+    await expect(page.getByText("Trip details")).toBeVisible();
+    await expect(page.getByText("Driving route via OSRM")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Pesan perjalanan" }),
+      page.getByRole("button", { name: "Book ride" }),
     ).toBeEnabled();
     await page.screenshot({ path: testInfo.outputPath("route.png") });
-    await page.getByRole("button", { name: "Kontrol simulasi" }).click();
-    await expect(page.getByLabel("Jumlah driver")).toBeVisible();
-    await page.getByRole("button", { name: "Tutup kontrol" }).click();
-    await page.getByRole("button", { name: "Hapus" }).click();
-    await page.getByRole("button", { name: /Monumen Nasional/ }).click();
-    await page.getByRole("button", { name: /Bundaran HI/ }).click();
-    await expect(page.getByText("4,01 km")).toBeVisible();
-    await page.getByRole("button", { name: "Pesan perjalanan" }).click();
+    await page.getByRole("button", { name: "Simulation controls" }).click();
+    await expect(page.getByLabel("Number of drivers")).toBeVisible();
+    await page.getByRole("button", { name: "Close controls" }).click();
+    await page.getByRole("button", { name: "Clear" }).click();
+    await page.getByRole("button", { name: /National Monument/ }).click();
+    await page.getByRole("button", { name: /Hotel Indonesia Roundabout/ }).click();
+    await expect(page.getByText("4.01 km")).toBeVisible();
+    await page.getByRole("button", { name: "Book ride" }).click();
     await expect(
-      page.getByText(/Mencari driver|Driver menjemput|Dalam perjalanan/),
+      page.getByText(/Finding a driver|Driver on the way|On the way to destination/),
     ).toBeVisible();
     await expect(
-      page.getByText(/Driver menjemput|Dalam perjalanan/),
+      page.getByText(/Driver on the way|On the way to destination/),
     ).toBeVisible({ timeout: 15000 });
     await page.screenshot({ path: testInfo.outputPath("matched.png") });
     await page.context().setOffline(true);
-    await expect(page.getByText("Menyambungkan ulang")).toBeVisible({
+    await expect(page.getByText("Reconnecting")).toBeVisible({
       timeout: 8000,
     });
     await page.context().setOffline(false);
-    await expect(page.getByText("Terhubung", { exact: true })).toBeVisible({
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible({
       timeout: 15000,
     });
     expect(await page.locator(".vehicle").count()).toBe(
