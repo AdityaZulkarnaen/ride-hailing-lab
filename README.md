@@ -1,15 +1,17 @@
 # Ride-Hailing Lab
 
-Simulasi pemesanan mobil di Jakarta untuk mempelajari matching, transaksi dan pergerakan driver. Coba pilih Monumen Nasional dan Bundaran HI. Jarak lurus kedua titik sekitar 2,23 km, sedangkan OSRM menghitung **4,01 km lewat jalan** pada [data uji](docs/reports/tahap-2.md). Perbedaan ini juga menjelaskan mengapa driver terdekat belum tentu tiba lebih dahulu.
+Ride-Hailing Lab simulates ride requests in Jakarta. Use the live map to see how road networks affect pickup times and how the backend assigns drivers when many riders request a trip at once.
 
-**Tahap 2 selesai.** API dan worker Go berjalan dengan PostgreSQL, Redis dan OSRM. Dashboard Next.js menampilkan rute, penumpang dan order aktif lewat SSE. [Tahap 3](BUILDPLAN.md) akan menambahkan tarif, quote dan surge. Kafka serta payment menyusul pada Tahap 4.
+Try a trip from Monumen Nasional to Bundaran HI. The two landmarks are about 2.23 km apart in a straight line, but OSRM calculated **4.01 km by road** on the [test dataset](docs/reports/tahap-2.md). That difference helps explain why the closest driver may take longer to arrive.
 
-## Jalankan demo lokal
+**Stage 2 is complete.** The Go API and worker use PostgreSQL, Redis, and OSRM. The Next.js dashboard displays routes, passengers, and active orders and receives live updates through Server-Sent Events (SSE). [Stage 3](BUILDPLAN.md) will introduce fares, quotes, and surge pricing. Kafka and simulated payments are planned for Stage 4.
 
-Gunakan Docker Desktop dengan container Linux, PowerShell dan Node.js (diuji dengan 22.20). Mulai dari root repo.
+## Run the demo locally
+
+You’ll need Docker Desktop running Linux containers, PowerShell, and Node.js (tested with 22.20). Start in the repository root.
 
 ```powershell
-# Sekali untuk setiap versi data jalan
+# Run once per version of the road dataset
 .\scripts\osrm\prepare.ps1
 docker compose --env-file data/osrm/active.env --profile routing up -d --build
 Invoke-RestMethod http://127.0.0.1:18080/ready
@@ -20,22 +22,26 @@ npm.cmd run build
 npm.cmd run start -- --port 13000
 ```
 
-Untuk mencoba tanpa unduhan peta, cukup jalankan `docker compose up -d --build` sebagai pengganti dua perintah awal. Semua rute ditandai sebagai perkiraan garis lurus. Tile peta tetap membutuhkan internet.
+To skip the road data download, replace the first two commands with `docker compose up -d --build`. The dashboard will label all routes as straight-line estimates. Map tiles still require an internet connection.
 
-1. Buka [dashboard Jakarta](http://127.0.0.1:13000). Klik **Mulai simulasi** untuk memakai 16 driver, 2 order otomatis per menit dan seed 42. Buka **Kontrol simulasi** sebelum mulai bila ingin mengubahnya. Pilih laju 0 untuk demo manual.
-2. Klik peta dua kali atau pilih lokasi cepat. Periksa rute, jarak dan durasi, lalu klik **Pesan perjalanan**. Ikuti driver biru saat menjemput dan ungu saat mengantar.
-3. Tutup tab dan buka kembali daftar order aktif. Worker tetap berjalan. Jeda menghentikan simulasi. Reset mengarsipkan sesi beserta riwayatnya dan menyediakan sesi kosong.
+### Book a ride
 
-## Cara kerja dan kompromi
+The dashboard uses Indonesian labels. The steps below include the button names you’ll see on screen.
 
-1. [Simulator](backend/internal/simulator/engine.go) memanggil API yang sama dengan browser. Progres disimpan per tick di PostgreSQL. Ini mudah ditelusuri, tetapi panggilan HTTP berurutan bisa memperlambat satu tick.
-2. [Matching](backend/internal/matching/matching.go) mencari driver dalam 3 km lewat Redis GEOSEARCH. OSRM Table mengurutkan maksimal 10 kandidat terdekat per kelompok berdasarkan waktu **driver → jemput**. Batas ini mengurangi biaya dan bisa melewatkan driver lebih cepat di kelompok berikutnya.
-3. [Klaim](backend/internal/order/postgres.go) memeriksa umur posisi setelah menunggu lock. [Partial unique index](backend/migrations/001_core.sql) melarang dua order aktif untuk satu driver. Perubahan dan event outbox disimpan bersama. Pembatalan hanya dari REQUESTED atau MATCHED.
-4. [SSE](backend/internal/httpapi/dashboard.go) mengirim daftar lengkap tiap pembaruan. Reconnect cukup mengganti isi peta, dengan biaya jaringan yang tumbuh mengikuti jumlah driver dan order. PostgreSQL menyimpan riwayat bisnis.
+1. Open the [Jakarta dashboard](http://127.0.0.1:13000). Select **Mulai simulasi** (Start simulation) to use 16 drivers, 2 automatic orders per minute, and random seed 42. To change these defaults, open **Kontrol simulasi** (Simulation controls) before starting. Set the order rate to 0 for manual bookings only.
+2. Click the map once for pickup and once for the destination, or choose from the suggested locations. Review the route, distance, and travel time, then select **Pesan perjalanan** (Book a ride). The driver marker is blue on the way to pickup and purple during the trip.
+3. Close the tab, reopen the dashboard, and check the active orders list. The worker keeps running while the tab is closed. Pause stops the simulation temporarily. Reset archives the session and its history, then creates an empty session.
 
-## Verifikasi
+## How it works and design trade-offs
 
-Di terminal kedua dari root repo, jalankan smoke test pada sesi READY atau sesi berjalan dengan driver tersedia. Tes ini membuat order yang tersimpan di database demo. Worker menangani penjemputan dan pengantaran sampai `COMPLETED version=4`.
+1. **Simulation.** The [simulator](backend/internal/simulator/engine.go) calls the same HTTP API as the browser and saves a checkpoint in PostgreSQL after each tick. This makes each action easy to trace, although sequential HTTP calls can slow down a tick.
+2. **Driver matching.** The [matcher](backend/internal/matching/matching.go) uses Redis GEOSEARCH to find drivers within 3 km. It considers the nearest drivers in groups of up to 10 and ranks each group by **travel time from the driver to the pickup point** using OSRM Table. This limits routing work but can miss a faster driver in a later group.
+3. **Order assignment.** The [assignment transaction](backend/internal/order/postgres.go) rechecks the age of the driver’s location after acquiring the locks. A [partial unique index](backend/migrations/001_core.sql) prevents a driver from holding two active orders. Each order change and its outbox event commit together. Riders can cancel only while an order is `REQUESTED` or `MATCHED`.
+4. **Live updates.** The [SSE endpoint](backend/internal/httpapi/dashboard.go) sends the complete list of drivers and active orders with each update. After a reconnect, the dashboard can replace its map state in one step. Bandwidth usage grows with the number of drivers and orders. PostgreSQL retains the order history.
+
+## Run the tests
+
+Open a second terminal in the repository root. Run the smoke test with a session in `READY` or a running session with available drivers. It creates an order in the demo database. The worker handles pickup and drop-off until the script reports `COMPLETED version=4`.
 
 ```powershell
 .\scripts\smoke.ps1
@@ -47,20 +53,26 @@ npm.cmd run check
 npm.cmd run test:e2e
 ```
 
-Tes Go memakai PostgreSQL dan Redis terpisah. Tes browser memakai Chrome, dashboard aktif dan data Jakarta dengan OSRM. Lihat [panduan lokal](docs/local-development.md) untuk prasyarat, log, port dan cara menghentikan demo. [Regresi Tahap 2](docs/reports/tahap-2.md) menghasilkan tepat 10 MATCHED, 90 REQUESTED dan nol penugasan ganda per 100 order.
+The Go tests use separate PostgreSQL and Redis instances. The browser tests require Chrome, a running dashboard and simulation, and OSRM with the Jakarta dataset. See the [local development guide](docs/local-development.md) for test settings, logs, ports, and shutdown instructions.
 
-## Alur kontribusi
+In the [Stage 2 regression tests](docs/reports/tahap-2.md), 100 concurrent orders competed for 10 drivers. Exactly **10 orders were `MATCHED`**, 90 remained `REQUESTED`, and no driver received more than one active order.
 
-Gunakan branch singkat untuk setiap perubahan dan ikuti [panduan Git proyek](AGENTS.md#git-dan-github). Setiap commit memakai Conventional Commits. Push dilakukan setelah satu bagian kerja selesai dan pemeriksaan terkait lulus. Status implementasi dapat ditelusuri melalui [riwayat commit](https://github.com/AdityaZulkarnaen/ride-hailing-lab/commits/main/) dan laporan setiap tahap.
+## Contributing
 
-## Peta dokumentasi
+Use a short-lived branch for each change and follow the [project’s Git workflow](AGENTS.md#git-dan-github). Write commit messages using Conventional Commits. Push each complete change after the relevant checks pass. The [commit history](https://github.com/AdityaZulkarnaen/ride-hailing-lab/commits/main/) and stage reports track implementation progress.
 
-| Ingin memahami | Baca |
+## Documentation
+
+The detailed project documentation is in Indonesian.
+
+| Topic | Resources |
 |---|---|
-| Batas sistem | [Arsitektur dan ADR](docs/architecture.md) · [Skema data](docs/database.md) · [API](docs/api-design.md) |
-| Penugasan | [Status](docs/state-machine.md) · [Pencarian dan transaksi](docs/matching.md) · [OSRM Jakarta](docs/routing.md) |
-| Harga dan pembayaran | [Surge dan quote](docs/pricing.md) · [Event, notifikasi dan payment](docs/events.md) |
-| Demo | [Simulator](docs/simulator.md) · [Desain UI](docs/ui-design.md) |
-| Kontribusi dan bukti | [Panduan agen](AGENTS.md) · [Pengujian](docs/testing.md) · [Format laporan](docs/reports/README.md) |
+| System design | [Architecture and decision records](docs/architecture.md) · [Database schema](docs/database.md) · [API](docs/api-design.md) |
+| Order assignment | [Order states](docs/state-machine.md) · [Driver search and transactions](docs/matching.md) · [OSRM for Jakarta](docs/routing.md) |
+| Pricing and payments | [Surge pricing and quotes](docs/pricing.md) · [Events, notifications, and payments](docs/events.md) |
+| Demo | [Simulator](docs/simulator.md) · [UI design](docs/ui-design.md) |
+| Development and testing | [Agent guidelines](AGENTS.md) · [Testing strategy](docs/testing.md) · [Stage reports and template](docs/reports/README.md) |
 
-Data jalan dan peta menggunakan [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Peta menampilkan atribusi pada desktop dan ponsel. Ikuti [kebijakan tile OSM](https://operations.osmfoundation.org/policies/tiles/) saat menjalankan demo.
+## Map attribution
+
+Road data and map tiles are provided by [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The dashboard displays attribution on desktop and mobile. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when running the demo.
