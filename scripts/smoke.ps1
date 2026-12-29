@@ -8,6 +8,9 @@ function Invoke-LabRequest {
         Uri = "$BaseUrl$Path"
         TimeoutSec = 5
     }
+    if ($Method -ne "GET") {
+        $params.Headers = @{ "X-Run-Id" = $session.run_id }
+    }
     if ($Payload) {
         $params.ContentType = "application/json"
         $params.Body = ConvertTo-Json -InputObject $Payload
@@ -17,16 +20,20 @@ function Invoke-LabRequest {
 
 $health = Invoke-LabRequest GET "/ready"
 if ($health.status -ne "ready") { throw "API is not ready" }
-$driver = Invoke-LabRequest POST "/drivers" @{display_name="Jakarta Demo"; online=$true}
+$session = Invoke-LabRequest GET "/simulation"
+if ($session.state -eq "READY") {
+    $session = Invoke-LabRequest POST "/simulation/start" @{driver_count=16; orders_per_minute=0; seed=42}
+}
+if ($session.state -ne "RUNNING") { throw "Resume the simulation before the smoke test." }
 $pickup = @{lat=-6.1754; lon=106.8272}
-$position = $pickup.Clone()
-# Timestamp the synthetic observation using the API clock, even if WSL drifts.
-$position.observed_at = ([DateTimeOffset]::Parse($health.server_time)).UtcDateTime.ToString("o")
-Invoke-LabRequest PUT "/drivers/$($driver.id)/location" $position | Out-Null
-$order = Invoke-LabRequest POST "/orders" @{
+$trip = @{
     pickup=$pickup
     destination=@{lat=-6.195; lon=106.823}
 }
+$route = Invoke-LabRequest POST "/routes" $trip
+if ($route.geometry.coordinates.Count -lt 2) { throw "Missing route" }
+Write-Output "$($route.estimator) $($route.distance_meters) m, $($route.duration_seconds) s"
+$order = Invoke-LabRequest POST "/orders" $trip
 $path = "/orders/$($order.id)"
 Write-Output "$($order.id) $($order.status)"
 $limit = [DateTime]::UtcNow.AddSeconds(15)
@@ -36,11 +43,15 @@ while ($order.status -eq "REQUESTED" -and [DateTime]::UtcNow -lt $limit) {
 }
 if ($order.status -ne "MATCHED") { throw "Order was not matched within 15 seconds" }
 Write-Output "$($order.status) driver=$($order.driver_id) estimator=$($order.pickup_estimator)"
-$action = @{driver_id=$order.driver_id}
-$order = Invoke-LabRequest POST "$path/pickup" $action
-if ($order.status -ne "PICKED_UP") { throw "Pickup failed" }
-Write-Output $order.status
-$order = Invoke-LabRequest POST "$path/complete" $action
+# Let the worker drive both legs; the script only observes the transitions.
+$limit = [DateTime]::UtcNow.AddSeconds(150)
+foreach ($expected in @("PICKED_UP","COMPLETED")) {
+    while ($order.status -ne $expected -and [DateTime]::UtcNow -lt $limit) {
+        Start-Sleep -Milliseconds 250
+        $order = Invoke-LabRequest GET $path
+    }
+    if ($order.status -ne $expected) { throw "Expected $expected, got $($order.status)" }
+    Write-Output $order.status
+}
 if ($order.status -ne "COMPLETED" -or $order.version -ne 4) { throw "Completion failed" }
 Write-Output "$($order.status) version=$($order.version)"
-Invoke-LabRequest PATCH "/drivers/$($driver.id)" @{online=$false} | Out-Null
