@@ -20,7 +20,8 @@ if ($health.status -ne "ready") { throw "API is not ready" }
 $driver = Invoke-LabRequest POST "/drivers" @{display_name="Jakarta Demo"; online=$true}
 $pickup = @{lat=-6.1754; lon=106.8272}
 $position = $pickup.Clone()
-$position.observed_at = [DateTime]::UtcNow.ToString("o")
+# Timestamp the synthetic observation using the API clock, even if WSL drifts.
+$position.observed_at = ([DateTimeOffset]::Parse($health.server_time)).UtcDateTime.ToString("o")
 Invoke-LabRequest PUT "/drivers/$($driver.id)/location" $position | Out-Null
 $order = Invoke-LabRequest POST "/orders" @{
     pickup=$pickup

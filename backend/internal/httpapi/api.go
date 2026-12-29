@@ -99,7 +99,7 @@ func (a api) ready(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = a.Drivers.Redis.Ping(r.Context()).Err()
 	}
-	reply(w, 200, map[string]string{"status": "ready"}, err)
+	reply(w, 200, map[string]any{"status": "ready", "server_time": time.Now().UTC()}, err)
 }
 
 type driverInput struct {
