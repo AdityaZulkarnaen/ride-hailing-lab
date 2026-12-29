@@ -1,0 +1,36 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local datasets and service volumes
+/data/
+*.osm
+*.osm.pbf
+*.osrm
+*.osrm.*
+
+# Go builds and test outputs
+/backend/bin/
+/backend/tmp/
+*.exe
+*.test
+coverage.out
+coverage.html
+
+# Next.js and TypeScript
+node_modules/
+.next/
+/frontend/out/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# Editor and runtime files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
