@@ -80,38 +80,50 @@ func setup(t *testing.T) *fixture {
 		}
 	})
 	app := platform.New(cfg, db, cache, runID)
+	check(t, app.Sample(ctx, time.Now()))
+	t.Cleanup(func() {
+		if err := cache.Del(context.Background(), app.SurgeKey()).Err(); err != nil {
+			t.Error(err)
+		}
+	})
 	server := httptest.NewServer(httpapi.New(app))
 	t.Cleanup(server.Close)
 	return &fixture{app, server}
 }
 
 func (f *fixture) request(ctx context.Context, method, path string, body any, status int, dest any) error {
+	got, err := f.send(ctx, method, path, body, dest)
+	if err != nil {
+		return err
+	}
+	if got != status {
+		return fmt.Errorf("%s %s: got %d want %d", method, path, got, status)
+	}
+	return nil
+}
+func (f *fixture) send(ctx context.Context, method, path string, body, dest any) (int, error) {
 	var b bytes.Buffer
 	if body != nil {
 		if err := json.NewEncoder(&b).Encode(body); err != nil {
-			return err
+			return 0, err
 		}
 	}
 	req, err := http.NewRequestWithContext(ctx, method, f.server.URL+path, &b)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Run-Id", f.Orders.RunID)
 	res, err := f.server.Client().Do(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer res.Body.Close()
-	if res.StatusCode != status {
-		data, _ := io.ReadAll(res.Body)
-		return fmt.Errorf("%s %s: got %d want %d: %s", method, path, res.StatusCode, status, data)
-	}
 	if dest != nil {
-		return json.NewDecoder(res.Body).Decode(dest)
+		return res.StatusCode, json.NewDecoder(res.Body).Decode(dest)
 	}
 	_, err = io.Copy(io.Discard, res.Body)
-	return err
+	return res.StatusCode, err
 }
 
 func (f *fixture) driver(t *testing.T, i int) driver.Driver {
@@ -124,9 +136,20 @@ func (f *fixture) driver(t *testing.T, i int) driver.Driver {
 	return d
 }
 
+func (f *fixture) quote(t *testing.T, journey order.Trip) order.Quote {
+	t.Helper()
+	var q order.Quote
+	check(t, f.request(t.Context(), "POST", "/quotes", journey, 201, &q))
+	if q.ID == "" || q.Fare.Total < f.Config.Pricing.Minimum {
+		t.Fatal(q)
+	}
+	return q
+}
+func booking(q order.Quote) map[string]string { return map[string]string{"quote_id": q.ID} }
+
 func (f *fixture) newOrder(t *testing.T) order.Order {
 	t.Helper()
 	var o order.Order
-	check(t, f.request(t.Context(), "POST", "/orders", trip, 201, &o))
+	check(t, f.request(t.Context(), "POST", "/orders", booking(f.quote(t, trip)), 201, &o))
 	return o
 }

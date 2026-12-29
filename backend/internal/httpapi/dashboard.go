@@ -28,6 +28,7 @@ func New(app *platform.App) http.Handler {
 	d := &dashboard{app: app, runID: app.Orders.RunID, handler: business(app)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /simulation", d.current)
+	mux.HandleFunc("POST /simulation/spikes", d.serve)
 	mux.HandleFunc("POST /simulation/{action}", d.control)
 	mux.HandleFunc("GET /events", d.stream)
 	mux.HandleFunc("GET /snapshot", d.snapshot)
@@ -100,12 +101,16 @@ func (d *dashboard) control(w http.ResponseWriter, r *http.Request) {
 }
 
 type snapshot struct {
-	RunID      string        `json:"run_id"`
-	Seq        int64         `json:"seq"`
-	Time       time.Time     `json:"server_time"`
-	Simulation session.Run   `json:"simulation"`
-	Drivers    []driver.View `json:"drivers"`
-	Orders     []order.Order `json:"orders"`
+	Zones         []platform.Zone `json:"surge_cells"`
+	PricingReady  bool            `json:"pricing_ready"`
+	SpikeRate     int             `json:"spike_orders_per_minute"`
+	SpikeDuration int             `json:"spike_duration_seconds"`
+	RunID         string          `json:"run_id"`
+	Seq           int64           `json:"seq"`
+	Time          time.Time       `json:"server_time"`
+	Simulation    session.Run     `json:"simulation"`
+	Drivers       []driver.View   `json:"drivers"`
+	Orders        []order.Order   `json:"orders"`
 }
 
 type feed struct {
@@ -137,7 +142,17 @@ func (d *dashboard) read(ctx context.Context) (snapshot, error) {
 	if err != nil {
 		return snapshot{}, err
 	}
-	f.value = snapshot{run.ID, f.value.Seq + 1, time.Now().UTC(), run, drivers, orders}
+	window, windowErr := app.Window(ctx)
+	zones := []platform.Zone{}
+	if windowErr == nil {
+		for id := range window.EMA {
+			if window.BPS(id) > 10000 {
+				zones = append(zones, app.Zone(window, id))
+			}
+		}
+	}
+	p := app.Config.Pricing
+	f.value = snapshot{Zones: zones, PricingReady: windowErr == nil, SpikeRate: p.SpikeRate, SpikeDuration: p.SpikeDuration, RunID: run.ID, Seq: f.value.Seq + 1, Time: time.Now().UTC(), Simulation: run, Drivers: drivers, Orders: orders}
 	f.expires = time.Now().Add(d.app.Config.Simulation.StreamInterval)
 	return f.value, nil
 }

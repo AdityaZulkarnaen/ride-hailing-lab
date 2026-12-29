@@ -33,7 +33,15 @@ $trip = @{
 $route = Invoke-LabRequest POST "/routes" $trip
 if ($route.geometry.coordinates.Count -lt 2) { throw "Missing route" }
 Write-Output "$($route.estimator) $($route.distance_meters) m, $($route.duration_seconds) s"
-$order = Invoke-LabRequest POST "/orders" $trip
+$limit = [DateTime]::UtcNow.AddSeconds(15)
+while (!(Invoke-LabRequest GET "/snapshot").pricing_ready) {
+    if ([DateTime]::UtcNow -ge $limit) { throw "No fresh pricing sample" }
+    Start-Sleep -Milliseconds 200
+}
+$quote = Invoke-LabRequest POST "/quotes" $trip
+$order = Invoke-LabRequest POST "/orders" @{quote_id=$quote.quote_id}
+if ($order.quote_id -ne $quote.quote_id -or $order.fare_idr -ne $quote.fare.total_idr) { throw "Fare mismatch" }
+Write-Output "Locked fare IDR $($order.fare_idr)"
 $path = "/orders/$($order.id)"
 Write-Output "$($order.id) $($order.status)"
 $limit = [DateTime]::UtcNow.AddSeconds(15)

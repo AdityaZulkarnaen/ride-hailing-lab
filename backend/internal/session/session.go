@@ -15,7 +15,16 @@ type Options struct {
 	Seed        int64 `json:"seed"`
 }
 
+type Spike struct {
+	Cell    string `json:"cell_id"`
+	Rate    int    `json:"extra_orders_per_minute"`
+	Seconds int    `json:"duration_seconds"`
+	Start   int64  `json:"start_tick"`
+	End     int64  `json:"end_tick"`
+}
+
 type Run struct {
+	Spike *Spike `json:"spike,omitempty"`
 	ID    string `json:"run_id"`
 	State string `json:"state"`
 	Tick  int64  `json:"tick"`
@@ -25,11 +34,11 @@ type Run struct {
 var ErrChanged = errors.New("run changed")
 var ErrState = errors.New("invalid simulation state")
 
-const fields = "id,state,tick,driver_count,orders_per_minute,seed"
+const fields = "id,state,tick,driver_count,orders_per_minute,seed,spike"
 
 func scan(row pgx.Row) (Run, error) {
 	var s Run
-	err := row.Scan(&s.ID, &s.State, &s.Tick, &s.DriverCount, &s.Rate, &s.Seed)
+	err := row.Scan(&s.ID, &s.State, &s.Tick, &s.DriverCount, &s.Rate, &s.Seed, &s.Spike)
 	return s, err
 }
 
@@ -85,4 +94,17 @@ func Save(ctx context.Context, db *pgxpool.Pool, s Run, data any) error {
 		return ErrChanged
 	}
 	return nil
+}
+
+// Start on the next tick so an in-flight checkpoint cannot skip the first order.
+func Schedule(ctx context.Context, db *pgxpool.Pool, id string, spike Spike, ticks int64) (Spike, error) {
+	err := db.QueryRow(ctx, `UPDATE runs SET spike=$2::jsonb ||
+ jsonb_build_object('start_tick',tick+1,'end_tick',tick+1+$3::bigint)
+ WHERE id=$1 AND archived_at IS NULL AND state='RUNNING'
+ AND (spike IS NULL OR (spike->>'end_tick')::bigint<=tick)
+ RETURNING spike`, id, spike, ticks).Scan(&spike)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Spike{}, ErrState
+	}
+	return spike, err
 }

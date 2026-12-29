@@ -44,6 +44,16 @@ func TestHundredOrders(t *testing.T) {
 			f := setup(t)
 			ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
 			defer stop()
+			quotes := make([]order.Quote, 100)
+			unique := map[string]bool{}
+			for i := range quotes {
+				q := f.quote(t, trip)
+				if unique[q.ID] {
+					t.Fatal("duplicate quote")
+				}
+				unique[q.ID] = true
+				quotes[i] = q
+			}
 			for i := range 10 {
 				f.driver(t, i)
 			}
@@ -75,10 +85,13 @@ func TestHundredOrders(t *testing.T) {
 			}
 			orders := make([]order.Order, 100)
 			together(t, 100, func(i int) error {
-				return f.request(ctx, "POST", "/orders", trip, 201, &orders[i])
+				return f.request(ctx, "POST", "/orders", booking(quotes[i]), 201, &orders[i])
 			})
 			seen := make(map[string]bool)
-			for _, o := range orders {
+			for i, o := range orders {
+				if o.QuoteID == nil || *o.QuoteID != quotes[i].ID || o.FareIDR == nil || *o.FareIDR != quotes[i].Fare.Total {
+					t.Fatal("wrong quote or fare", i)
+				}
 				if o.ID == "" || seen[o.ID] || o.Status != order.Requested {
 					t.Fatalf("invalid response %+v", o)
 				}

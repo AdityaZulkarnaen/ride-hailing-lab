@@ -21,7 +21,8 @@ func TestLifecycle(t *testing.T) {
 	ctx := t.Context()
 	check(t, f.request(ctx, "GET", "/ready", nil, 200, nil))
 	check(t, f.request(ctx, "POST", "/orders", map[string]any{"price": 1}, 400, nil))
-	check(t, f.request(ctx, "POST", "/orders", order.Trip{Pickup: trip.Pickup, Destination: trip.Pickup}, 422, nil))
+	check(t, f.request(ctx, "POST", "/orders", trip, 400, nil))
+	check(t, f.request(ctx, "POST", "/quotes", order.Trip{Pickup: trip.Pickup, Destination: trip.Pickup}, 422, nil))
 	d := f.driver(t, 0)
 	far := f.driver(t, 5)
 	o := f.newOrder(t)
@@ -146,9 +147,10 @@ func TestOutboxFailureRollsBack(t *testing.T) {
 	f.driver(t, 0)
 	o := f.newOrder(t)
 	db := f.Orders.DB
+	q := f.quote(t, trip)
 	_, err := db.Exec(ctx, "ALTER TABLE outbox ADD CONSTRAINT reject_new CHECK(false) NOT VALID")
 	check(t, err)
-	if _, err = f.Orders.Create(ctx, trip); err == nil {
+	if _, err = f.Orders.Create(ctx, q.ID); err == nil {
 		t.Fatal("expected create failure")
 	}
 	if err = f.Matcher().Match(ctx, o); err == nil {
@@ -164,6 +166,9 @@ func TestOutboxFailureRollsBack(t *testing.T) {
 	if count != 1 || events != 1 || stored.Version != 1 || stored.Status != order.Requested || stored.DriverID != nil {
 		t.Fatal(count, events, stored)
 	}
+	_, err = db.Exec(ctx, "ALTER TABLE outbox DROP CONSTRAINT reject_new")
+	check(t, err)
+	check(t, f.request(ctx, "POST", "/orders", booking(q), 201, nil))
 }
 
 func TestFilterLocationsAndRetry(t *testing.T) {
@@ -209,7 +214,7 @@ func TestPollingResumesAfterCapacityReturns(t *testing.T) {
 	// An unreachable order on page one must not block later orders.
 	far := trip
 	far.Pickup.Lon = 106.95
-	first, err := f.Orders.Create(ctx, far)
+	first, err := f.Orders.Create(ctx, f.quote(t, far).ID)
 	check(t, err)
 	second := f.newOrder(t)
 	third := f.newOrder(t)

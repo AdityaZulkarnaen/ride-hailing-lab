@@ -27,6 +27,9 @@ func business(app *platform.App) http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, map[string]string{"status": "ok"}, nil) })
 	mux.HandleFunc("GET /ready", a.ready)
 	mux.HandleFunc("POST /routes", a.route)
+	mux.HandleFunc("POST /quotes", a.quote)
+	mux.HandleFunc("GET /surge", a.surge)
+	mux.HandleFunc("POST /simulation/spikes", a.spike)
 	mux.HandleFunc("POST /drivers", a.createDriver)
 	mux.HandleFunc("GET /drivers", a.listDrivers)
 	mux.HandleFunc("PATCH /drivers/{id}", a.online)
@@ -159,38 +162,27 @@ func (a api) location(w http.ResponseWriter, r *http.Request) {
 	reply(w, 204, nil, err)
 }
 
-func (a api) route(w http.ResponseWriter, r *http.Request) {
-	var trip order.Trip
-	if !decode(w, r, &trip) {
-		return
+func (a api) trip(w http.ResponseWriter, r *http.Request, trip *order.Trip) bool {
+	if !decode(w, r, trip) {
+		return false
 	}
 	if !a.inArea(trip.Pickup) || !a.inArea(trip.Destination) {
 		problem(w, 422, "OUTSIDE_AREA")
-		return
+		return false
 	}
 	if trip.Pickup == trip.Destination {
 		problem(w, 422, "INVALID_COORDINATES")
+		return false
+	}
+	return true
+}
+func (a api) route(w http.ResponseWriter, r *http.Request) {
+	var trip order.Trip
+	if !a.trip(w, r, &trip) {
 		return
 	}
 	e, err := a.Routing.Route(r.Context(), trip.Pickup, trip.Destination)
 	reply(w, 200, e.Rounded(), err)
-}
-
-func (a api) createOrder(w http.ResponseWriter, r *http.Request) {
-	var trip order.Trip
-	if !decode(w, r, &trip) {
-		return
-	}
-	if trip.Pickup == trip.Destination {
-		problem(w, 422, "INVALID_COORDINATES")
-		return
-	}
-	if !a.inArea(trip.Pickup) || !a.inArea(trip.Destination) {
-		problem(w, 422, "OUTSIDE_AREA")
-		return
-	}
-	o, err := a.Orders.Create(r.Context(), trip)
-	reply(w, 201, o, err)
 }
 
 func (a api) getOrder(w http.ResponseWriter, r *http.Request) {

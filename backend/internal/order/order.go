@@ -38,7 +38,9 @@ type Trip struct {
 }
 
 type Order struct {
-	ID string `json:"id"`
+	QuoteID *string `json:"quote_id,omitempty"`
+	FareIDR *int64  `json:"fare_idr,omitempty"`
+	ID      string  `json:"id"`
 	Trip
 	Status      Status    `json:"status"`
 	Version     int       `json:"version"`

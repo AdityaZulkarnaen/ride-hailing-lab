@@ -20,11 +20,11 @@ type Store struct {
 }
 
 const columns = `id,pickup_lat,pickup_lon,destination_lat,destination_lon,status,version,
- requested_at,driver_id,pickup_eta_seconds,pickup_estimator,pickup_is_estimate`
+ requested_at,driver_id,pickup_eta_seconds,pickup_estimator,pickup_is_estimate,quote_id,fare_idr`
 
 func scan(row pgx.Row) (Order, error) {
 	var o Order
-	err := row.Scan(&o.ID, &o.Pickup.Lat, &o.Pickup.Lon, &o.Destination.Lat, &o.Destination.Lon, &o.Status, &o.Version, &o.RequestedAt, &o.DriverID, &o.PickupETA, &o.Estimator, &o.IsEstimate)
+	err := row.Scan(&o.ID, &o.Pickup.Lat, &o.Pickup.Lon, &o.Destination.Lat, &o.Destination.Lon, &o.Status, &o.Version, &o.RequestedAt, &o.DriverID, &o.PickupETA, &o.Estimator, &o.IsEstimate, &o.QuoteID, &o.FareIDR)
 	return o, err
 }
 
@@ -86,13 +86,6 @@ func (s Store) change(ctx context.Context, mutate func(pgx.Tx) (Order, error)) (
 		return Order{}, err
 	}
 	return result, nil
-}
-
-func (s Store) Create(ctx context.Context, t Trip) (Order, error) {
-	return s.change(ctx, func(tx pgx.Tx) (Order, error) {
-		return scan(tx.QueryRow(ctx, `INSERT INTO orders(run_id,pickup_lat,pickup_lon,destination_lat,destination_lon)
- VALUES($1,$2,$3,$4,$5) RETURNING `+columns, s.RunID, t.Pickup.Lat, t.Pickup.Lon, t.Destination.Lat, t.Destination.Lon))
-	})
 }
 
 func (s Store) lock(ctx context.Context, tx pgx.Tx, id string, next Status) (Order, error) {

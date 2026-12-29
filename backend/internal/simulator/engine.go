@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/pricing"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"time"
 
@@ -26,8 +28,10 @@ type car struct {
 	Patrol  int
 }
 type checkpoint struct {
-	Fleet     []car
-	Generated int
+	Fleet          []car
+	Generated      int
+	SpikeStart     int64
+	SpikeGenerated int
 }
 
 type Engine struct {
@@ -184,17 +188,58 @@ func (e *Engine) Step(ctx context.Context) error {
 			return err
 		}
 	}
+	if err := e.App.ForRun(s.ID).Sample(ctx, time.Now()); err != nil {
+		return err
+	}
 	cfg := e.App.Config.Simulation
 	expected := int(float64(s.Tick+1) * cfg.Tick.Seconds() * float64(s.Rate) / 60)
 	for e.state.Generated < expected {
 		i := e.state.Generated
 		trip := order.Trip{Pickup: point(cfg, s.Seed, 2, i), Destination: point(cfg, s.Seed, 3, i)}
-		if err := e.request(ctx, "POST", "/orders", trip, nil); err != nil {
+		if err := e.book(ctx, trip); err != nil {
 			return err
 		}
 		e.state.Generated++
 	}
+	if spike := s.Spike; spike != nil && s.Tick >= spike.Start && s.Tick < spike.End {
+		if err := e.generateSpike(ctx, s, *spike); err != nil {
+			return err
+		}
+	}
 	return session.Save(ctx, e.App.Orders.DB, s, e.state)
+}
+
+func (e *Engine) book(ctx context.Context, trip order.Trip) error {
+	var q struct {
+		ID string `json:"quote_id"`
+	}
+	if err := e.request(ctx, "POST", "/quotes", trip, &q); err != nil {
+		return err
+	}
+	return e.request(ctx, "POST", "/orders", map[string]string{"quote_id": q.ID}, nil)
+}
+
+func (e *Engine) generateSpike(ctx context.Context, s session.Run, spike session.Spike) error {
+	sw, ne, ok := pricing.NewGrid(e.App.Config).Bounds(spike.Cell)
+	if !ok {
+		return fmt.Errorf("invalid spike cell %q", spike.Cell)
+	}
+	if e.state.SpikeStart != spike.Start {
+		e.state.SpikeStart, e.state.SpikeGenerated = spike.Start, 0
+	}
+	cfg := e.App.Config.Simulation
+	elapsed := min(float64(spike.Seconds), float64(s.Tick+1-spike.Start)*cfg.Tick.Seconds())
+	target := int(elapsed * float64(spike.Rate) / 60)
+	for e.state.SpikeGenerated < target {
+		i := e.state.SpikeGenerated
+		r := rand.New(rand.NewPCG(uint64(s.Seed), uint64(spike.Start)<<32|uint64(i)))
+		pickup := routing.Point{Lat: sw.Lat + r.Float64()*(ne.Lat-sw.Lat), Lon: sw.Lon + r.Float64()*(ne.Lon-sw.Lon)}
+		if err := e.book(ctx, order.Trip{Pickup: pickup, Destination: point(cfg, s.Seed, 4, i)}); err != nil {
+			return err
+		}
+		e.state.SpikeGenerated++
+	}
+	return nil
 }
 
 func (e *Engine) Run(ctx context.Context) {
