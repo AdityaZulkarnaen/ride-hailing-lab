@@ -2,7 +2,7 @@
 
 [Arsitektur](architecture.md) · [Status](state-machine.md) · [Harga](pricing.md) · [Event](events.md)
 
-Kontrak ini adalah target implementasi. Endpoint belum tersedia pada Tahap 0. UI dan simulator menggunakan API yang sama. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat.
+Endpoint Tahap 1 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
 
 ## Konvensi
 
@@ -12,7 +12,7 @@ Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, ti
 
 | Tahap | Metode dan path | Input atau hasil utama |
 |---|---|---|
-| 1 | GET /health | 200 proses hidup. Gunakan GET /ready untuk kesiapan dependency inti |
+| 1 | GET /health | 200 proses hidup. GET /ready memeriksa PostgreSQL dan Redis serta mengembalikan server_time dalam UTC |
 | 1 | POST /drivers | display_name sintetis dan online → 201 dengan id |
 | 1 | PATCH /drivers/{id} | online → 200. Offline mencegah matching baru |
 | 1 | PUT /drivers/{id}/location | lat, lon, observed_at → 204. Tolak laporan lebih lama dari posisi tersimpan |
@@ -20,7 +20,7 @@ Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, ti
 | 1 | POST /orders | 201 dengan id dan status REQUESTED. Body berubah pada Tahap 3 |
 | 1 | GET /orders/{id} | 200 status, version, titik, driver dan estimasi jemput jika sudah ada |
 | 1 | GET /orders?active=true | 200 order REQUESTED, MATCHED dan PICKED_UP |
-| 1 | POST /orders/{id}/cancel | Alasan opsional → 200 CANCELLED jika diizinkan |
+| 1 | POST /orders/{id}/cancel | Body kosong atau reason opsional → 200 CANCELLED jika diizinkan. Tahap 1 hanya menyimpan status dan waktu pembatalan |
 | 1 | POST /orders/{id}/pickup | driver_id yang cocok → 200 PICKED_UP |
 | 1 | POST /orders/{id}/complete | driver_id yang cocok → 200 COMPLETED |
 | 2 | POST /routes | pickup, destination → 200 rute dan metadata estimasi |

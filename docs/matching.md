@@ -8,7 +8,7 @@ Driver A berjarak 400 meter dari pickup, tetapi harus memutar selama 6 menit. Dr
 
 ## Greedy per order
 
-1. Worker membaca REQUESTED pada sesi aktif menurut requested_at lalu id. Beri kesempatan ke order selanjutnya saat satu order tidak memiliki kandidat. Gunakan halaman berurutan dan jeda percobaan ulang yang dapat dikonfigurasi.
+1. Worker membaca REQUESTED pada sesi aktif menurut requested_at lalu id. Setiap kueri halaman juga memeriksa apakah masih ada driver online tanpa order aktif. Jika seluruh armada sibuk, worker menunggu putaran berikutnya. Bila satu order tidak terjangkau, kursor halaman tetap maju agar order lain dapat dilayani. Ukuran halaman dan interval polling dapat dikonfigurasi.
 2. Cari lokasi dalam radius menggunakan [Redis GEOSEARCH](https://redis.io/docs/latest/commands/geosearch/) dari longitude dan latitude pickup. Urutkan berdasarkan jarak, lalu ID untuk hasil seri. Ambil metadata posisi konsisten. Buang metadata hilang, waktu di masa depan dan umur di atas 30 detik.
 3. Saring driver offline, sesi berbeda dan penugasan aktif menggunakan PostgreSQL. Terapkan batas kandidat setelah penyaringan. Jika halaman pertama penuh driver sibuk atau basi, perluas pencarian hingga radius habis atau kandidat valid mencukupi.
 4. Hitung ETA driver menuju pickup di luar transaksi. Gunakan garis lurus pada Tahap 1 dan OSRM Table mulai Tahap 2. Urutkan ETA terkecil, kemudian jarak dan ID. Catat sumber estimasinya.
@@ -16,7 +16,7 @@ Driver A berjarak 400 meter dari pickup, tetapi harus memutar selama 6 menit. Dr
 
 ## Transaksi klaim
 
-- Baca kembali posisi kandidat dari Redis sebelum transaksi. Jika koordinat berubah, nilai kembali jarak dan ETA. Simpan waktu observasi yang benar-benar dipakai.
+- Hitung kembali jarak dari metadata setelah GEOSEARCH untuk menolak kandidat yang sudah keluar radius. Baca kembali posisi sebelum transaksi. Jika posisi berubah selama perhitungan ETA, lewati kandidat itu hingga putaran berikutnya. Simpan waktu observasi yang benar-benar dipakai.
 - Kunci sesi aktif bila berlaku, lalu baris order. Hentikan jika bukan REQUESTED. Kunci baris driver. Periksa kembali sesi, status online dan ketiadaan order aktif.
 - Periksa umur posisi pada operasi update setelah menunggu lock, memakai waktu aktual database seperti `clock_timestamp()`. Rentang sah adalah 0 sampai 30 detik inklusif. Snapshot yang kedaluwarsa tidak boleh dipakai meski pencarian awal berhasil.
 - Ubah order dengan syarat status REQUESTED, simpan bukti ETA, tulis order.matched dan commit. Jika driver telah terambil atau index `orders_one_active_per_driver` berbenturan, rollback dan coba kandidat berikutnya dalam transaksi baru. Error lain harus dicatat dan diperlakukan sesuai penyebabnya.

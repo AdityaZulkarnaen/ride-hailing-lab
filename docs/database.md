@@ -2,7 +2,7 @@
 
 [Arsitektur](architecture.md) · [Status order](state-machine.md) · [Event](events.md)
 
-Rancangan logis berikut menjadi acuan migrasi. Nama kolom menggunakan snake_case. ID entitas memakai UUID, waktu memakai TIMESTAMPTZ UTC dan nilai rupiah memakai BIGINT dengan batas nonnegatif. Koordinat disimpan sebagai pasangan lat dan lon yang divalidasi.
+[Migrasi pertama](../backend/migrations/001_core.sql) membuat runs, drivers, orders dan outbox. [Runner migrasi](../backend/migrations/migrate.go) memakai transaksi PostgreSQL, advisory lock dan tabel schema_migrations. File SQL bernomor dijalankan sekali sesuai urutan nama. Tambahkan file baru untuk perubahan berikutnya. Migrasi saat ini hanya mendukung arah maju. Nama kolom menggunakan snake_case. ID entitas memakai UUID, waktu memakai TIMESTAMPTZ UTC dan nilai rupiah kelak memakai BIGINT dengan batas nonnegatif. Koordinat divalidasi oleh API.
 
 ```mermaid
 erDiagram

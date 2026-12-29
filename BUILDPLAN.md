@@ -15,13 +15,15 @@
 
 **Prasyarat** Rancangan disetujui. Siapkan lingkungan [pengembangan lokal](docs/local-development.md).
 
-- [ ] Inisialisasi Go module, API, worker, konfigurasi, log, health check, Dockerfile dan Compose PostgreSQL/Redis.
-- [ ] Buat migrasi driver, order dan outbox. Uji migrasi dari database kosong dan periksa partial unique index dengan dua transaksi.
-- [ ] Implementasikan pendaftaran driver, ketersediaan, update lokasi bertimestamp dan pencarian GEOSEARCH.
-- [ ] Buat endpoint order sementara, transisi bersyarat, outbox dan pengujian rollback.
-- [ ] Pasang estimator garis lurus, matching greedy, retry kandidat ketika bentrok dan pemrosesan ulang order menunggu.
-- [ ] Jalankan unit, integrasi dan concurrency test dengan database sungguhan, lalu race detector jika didukung.
-- [ ] Catat hasil aktual, trade-off dan instruksi menjalankan di README serta laporan tahap.
+- [x] Inisialisasi Go module, API, worker, konfigurasi, log, health check, Dockerfile dan Compose PostgreSQL/Redis.
+- [x] Buat migrasi driver, order dan outbox. Uji migrasi dari database kosong dan periksa partial unique index dengan dua transaksi.
+- [x] Implementasikan pendaftaran driver, ketersediaan, update lokasi bertimestamp dan pencarian GEOSEARCH.
+- [x] Buat endpoint order sementara, transisi bersyarat, outbox dan pengujian rollback.
+- [x] Pasang estimator garis lurus, matching greedy, retry kandidat ketika bentrok dan pemrosesan ulang order menunggu.
+- [x] Jalankan unit, integrasi dan concurrency test dengan database sungguhan, lalu race detector jika didukung.
+- [x] Catat hasil aktual, trade-off dan instruksi menjalankan di README serta laporan tahap.
+
+[Hasil pemeriksaan Tahap 1](docs/reports/tahap-1.md) mencakup kegagalan awal, perbaikan, uji proses Docker serta tiga ulangan dengan race detector.
 
 **Lulus AC-01, AC-02, AC-03** bila 100 order serentak menghasilkan tepat 10 MATCHED untuk 10 driver berbeda, 90 REQUESTED, nol duplikasi, dan seluruh pemeriksaan transisi, batas 30 detik serta rollback lulus.
 

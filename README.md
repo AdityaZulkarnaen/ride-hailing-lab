@@ -2,11 +2,38 @@
 
 Simulasi pemesanan mobil di Jakarta untuk mempelajari transaksi, pencarian geografis, dan pemrosesan event. Pertanyaan pertama yang akan diuji sederhana. Jika 100 penumpang memesan bersamaan dan hanya ada 10 driver, bagaimana sistem memastikan tepat 10 order mendapat driver yang berbeda?
 
-**Tahap 0 · Dokumentasi desain.** Belum ada aplikasi, migrasi, atau hasil benchmark. Semua fitur di bawah merupakan rancangan. Baca [PRD](PRD.md) untuk memahami produk, lalu ikuti [BUILDPLAN](BUILDPLAN.md) untuk melihat urutan implementasi dan syarat kelulusannya.
+**Tahap 1 · Core order dan matching.** API dan worker Go menggunakan PostgreSQL serta Redis. Pada [pengujian 100 order](docs/reports/tahap-1.md), 10 driver berbeda mendapat tepat satu order dan 90 order tetap menunggu. UI, OSRM, pricing, quote, Kafka dan payment masih masuk [rencana pengembangan](BUILDPLAN.md).
 
 ## Cara menjalankan
 
-Saat ini buka Markdown di editor yang mendukung Mermaid. Mulai dari [alur order](docs/state-machine.md), [matching](docs/matching.md), lalu [uji 100 order](docs/testing.md). [Panduan lokal](docs/local-development.md) memuat cara memeriksa kesiapan Windows dan Docker. Perintah menjalankan layanan dan tes akan ditambahkan setelah diuji pada setiap tahap.
+Gunakan Docker Desktop dengan container Linux dan Docker Compose. Jalankan dari root proyek di PowerShell. Go di host bersifat opsional.
+
+```powershell
+docker compose up -d --build
+Invoke-RestMethod http://127.0.0.1:18080/ready
+.\scripts\smoke.ps1
+```
+
+Smoke test membuat driver dan order sintetis, menunggu worker melakukan matching, lalu memanggil pickup serta complete. Hasil akhirnya `COMPLETED version=4`. Driver demo dinonaktifkan dan riwayat perjalanan tetap tersimpan. Jalankan pada demo tanpa order lain yang menunggu. Gunakan [panduan lokal](docs/local-development.md) untuk port alternatif, log dan pemeriksaan database.
+
+### Menjalankan tes
+
+```powershell
+docker compose -p ride-hailing-test run --rm tools
+docker compose -p ride-hailing-test run --rm tools go test -race -tags=integration -count=2 -v ./...
+docker compose -p ride-hailing-test down
+```
+
+Tes memakai PostgreSQL dan Redis nyata dalam proyek Compose terpisah. Hentikan demo dengan `docker compose down`. Volume PostgreSQL tetap tersimpan.
+
+## Cara kerja Tahap 1
+
+1. [API](backend/internal/httpapi/api.go) menerima koordinat Jakarta dan membuat order REQUESTED beserta event di PostgreSQL. Mulai Tahap 3 kontrak ini diganti dengan quote_id.
+2. [Worker](backend/internal/matching/matching.go) melakukan polling, memanggil Redis GEOSEARCH dan mengurutkan kandidat berdasarkan ETA garis lurus. Polling mudah diamati, tetapi menambah jeda dan beban baca. ETA ditandai sebagai perkiraan.
+3. [Transaksi klaim](backend/internal/order/postgres.go) mengunci order lalu driver dan memeriksa umur posisi setelah menunggu lock. Jika kandidat sudah diambil, worker mencoba kandidat lain. [Partial unique index](backend/migrations/001_core.sql) menjaga keunikan lintas proses.
+4. Order dan event disimpan dalam satu transaksi. Event tetap di outbox sampai publisher Kafka tersedia pada Tahap 4. Pembatalan hanya sah dari REQUESTED atau MATCHED.
+
+Baca [PRD](PRD.md), [alur status](docs/state-machine.md), dan [strategi tes](docs/testing.md) untuk memahami keputusan dan bukti pengujiannya.
 
 ## Alur demo yang dituju
 
@@ -16,7 +43,7 @@ Saat ini buka Markdown di editor yang mendukung Mermaid. Mulai dari [alur order]
 4. Picu lonjakan permintaan di satu sel. Amati perubahan pengali dan bandingkan tarif baru dengan quote yang masih terkunci.
 5. Ulangi skenario untuk membandingkan dua algoritma matching.
 
-## Keputusan dan konsekuensi
+## Keputusan dan konsekuensi arsitektur target
 
 | Pilihan | Manfaat | Biaya yang perlu diamati |
 |---|---|---|

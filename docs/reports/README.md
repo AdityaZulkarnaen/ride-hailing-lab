@@ -2,7 +2,10 @@
 
 [Kembali ke pengujian](../testing.md) · [Build plan](../../BUILDPLAN.md)
 
-Gunakan satu laporan Markdown untuk setiap tahap implementasi, misalnya `tahap-1.md`. Bedakan hasil observasi dan perkiraan. Tautkan data mentah tanpa rahasia, termasuk keluaran gagal. Tahap 0 dicatat di [pemeriksaan dokumentasi](tahap-0.md).
+- [Tahap 0 · Pemeriksaan dokumentasi](tahap-0.md)
+- [Tahap 1 · Core order dan matching](tahap-1.md)
+
+Gunakan satu laporan Markdown untuk setiap tahap implementasi. Bedakan hasil observasi dan perkiraan. Tautkan data mentah tanpa rahasia, termasuk keluaran gagal.
 
 ## Format laporan
 
