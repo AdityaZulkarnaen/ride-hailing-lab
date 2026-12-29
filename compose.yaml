@@ -1,0 +1,55 @@
+name: ride-hailing-lab
+
+x-env: &env
+  PGHOST: postgres
+  PGUSER: ride
+  PGPASSWORD: ${POSTGRES_PASSWORD:-ride_local}
+  PGDATABASE: ride
+  PGSSLMODE: disable
+  REDIS_ADDR: redis:6379
+  CONFIG_DIR: /configs
+
+x-ready: &ready
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ride
+      POSTGRES_DB: ride
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ride_local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ride -d ride"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tools:
+    profiles: [tools]
+    image: golang:1.25-bookworm
+    working_dir: /src
+    environment: *env
+    depends_on: *ready
+    volumes:
+      - ./backend:/src
+      - ./configs:/configs:ro
+      - modules:/go/pkg/mod
+      - builds:/root/.cache/go-build
+    command: ["go", "test", "./..."]
+
+volumes:
+  pgdata:
+  modules:
+  builds:

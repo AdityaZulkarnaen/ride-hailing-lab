@@ -1,0 +1,7 @@
+listen: ":8080"
+request_timeout: 5s
+max_connections: 16
+west: 106.68
+east: 106.98
+south: -6.38
+north: -6.08

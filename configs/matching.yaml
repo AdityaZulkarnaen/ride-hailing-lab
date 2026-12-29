@@ -1,0 +1,7 @@
+radius_meters: 3000
+candidate_limit: 10
+max_location_age: 30s
+poll_interval: 1s
+page_size: 50
+speed_mps: 8
+earth_radius_meters: 6371000
