@@ -20,6 +20,7 @@ for (const [width, height] of [
     await expect(page.getByText("Connected", { exact: true })).toBeVisible({
       timeout: 12000,
     });
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     const map = page.locator(".leaflet-container");
     await expect(map.getByText("© OpenStreetMap contributors")).toBeVisible();
     await expect(page.locator(".vehicle").first()).toBeVisible({
@@ -50,20 +51,38 @@ for (const [width, height] of [
     }
     await expect(page.getByText("Trip details")).toBeVisible();
     await expect(page.getByText("Driving route via OSRM")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Book ride" }),
-    ).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Book ride" })).toBeEnabled();
+    await expect(page.locator(".quote-total")).toBeInViewport();
+    await expect(page.locator(".fare dt").last()).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath("route.png") });
     await page.getByRole("button", { name: "Simulation controls" }).click();
     await expect(page.getByLabel("Number of drivers")).toBeVisible();
     await page.getByRole("button", { name: "Close controls" }).click();
     await page.getByRole("button", { name: "Clear" }).click();
+    const offered = page.waitForResponse((r) => r.url().endsWith("/quotes"));
     await page.getByRole("button", { name: /National Monument/ }).click();
-    await page.getByRole("button", { name: /Hotel Indonesia Roundabout/ }).click();
+    await page
+      .getByRole("button", { name: /Hotel Indonesia Roundabout/ })
+      .click();
     await expect(page.getByText("4.01 km")).toBeVisible();
+    const quote = await (await offered).json();
+    await expect(page.getByText("Fare breakdown")).toBeVisible();
+    await expect(page.getByText(/Fare locked/)).toBeVisible();
+    await expect(page.locator(".quote-total strong")).toHaveText(
+      "Rp " + quote.fare.total_idr.toLocaleString("en-US"),
+    );
+    const booked = page.waitForResponse((r) => r.url().endsWith("/orders"));
     await page.getByRole("button", { name: "Book ride" }).click();
+    const response = await booked;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON()).toEqual({
+      quote_id: quote.quote_id,
+    });
+    expect((await response.json()).fare_idr).toBe(quote.fare.total_idr);
     await expect(
-      page.getByText(/Finding a driver|Driver on the way|On the way to destination/),
+      page.getByText(
+        /Finding a driver|Driver on the way|On the way to destination/,
+      ),
     ).toBeVisible();
     await expect(
       page.getByText(/Driver on the way|On the way to destination/),
@@ -79,6 +98,63 @@ for (const [width, height] of [
     });
     expect(await page.locator(".vehicle").count()).toBe(
       (await (await page.request.get("/api/simulation")).json()).driver_count,
+    );
+  });
+}
+
+// Run only against a dedicated READY session. This scenario creates 30 orders.
+if (process.env.LAB_SPIKE_TEST === "1") {
+  test("Demand spike and fare expiry", async ({ page }, testInfo) => {
+    test.setTimeout(135000);
+    const initial = await (await page.request.get("/api/simulation")).json();
+    expect(initial.state).toBe("READY");
+    await page.goto("/");
+    const button = (name: string) => page.getByRole("button", { name });
+    await button("Simulation controls").click();
+    await page.getByLabel("Number of drivers").fill("1");
+    await page.getByLabel("Auto orders per minute").fill("0");
+    await page
+      .locator(".settings")
+      .getByRole("button", { name: "Start simulation" })
+      .click();
+    await expect(page.locator(".vehicle")).toHaveCount(1, { timeout: 15000 });
+    await button("National Monument").click();
+    const offered = page.waitForResponse((r) => r.url().endsWith("/quotes"));
+    await button("Hotel Indonesia Roundabout").click();
+    const quote = await (await offered).json();
+    expect(quote.fare.surge_bps).toBe(10000);
+    const total = page.locator(".quote-total strong");
+    const original = await total.innerText();
+    await button("Simulation controls").click();
+    const triggered = page.waitForResponse((r) =>
+      r.url().endsWith("/simulation/spikes"),
+    );
+    await button("Trigger demand spike").click();
+    expect((await triggered).status()).toBe(202);
+    const label = page.locator(".surge-label").first();
+    await expect(label).toBeVisible({ timeout: 35000 });
+    await expect(label).toHaveText(/[12]\.\d+×/);
+    await expect(total).toHaveText(original);
+    await page.screenshot({ path: testInfo.outputPath("surge.png") });
+    await expect(button("Refresh fare")).toBeVisible({ timeout: 65000 });
+    await expect(button("Book ride")).toHaveCount(0);
+    const refreshed = page.waitForResponse((r) => r.url().endsWith("/quotes"));
+    await button("Refresh fare").click();
+    const next = await (await refreshed).json();
+    expect(next.quote_id).not.toBe(quote.quote_id);
+    expect(next.fare.surge_bps).toBeGreaterThan(10000);
+    expect(next.fare.surge_bps).toBeLessThanOrEqual(25000);
+    expect(next.fare.total_idr).toBeGreaterThan(quote.fare.total_idr);
+    await expect(total).not.toHaveText(original);
+    await expect(button("Book ride")).toBeEnabled();
+    const orders = await (await page.request.get("/api/orders")).json();
+    expect(orders).toHaveLength(30);
+    console.log(
+      "Surge",
+      next.fare.surge_bps,
+      "bps, old and new totals",
+      original,
+      await total.innerText(),
     );
   });
 }

@@ -9,7 +9,32 @@ export type Route = {
   estimator: string;
   is_estimate: boolean;
 };
+export type Quote = {
+  quote_id: string;
+  cell_id: string;
+  created_at: string;
+  expires_at: string;
+  route: Route;
+  fare: {
+    base_idr: number;
+    distance_idr: number;
+    time_idr: number;
+    subtotal_idr: number;
+    surge_bps: number;
+    surge_extra_idr: number;
+    minimum_adjustment_idr: number;
+    total_idr: number;
+  };
+};
+export type Zone = {
+  cell_id: string;
+  polygon: Point[];
+  surge_bps: number;
+  sampled_at: string;
+};
 export type Ride = {
+  quote_id: string;
+  fare_idr: number;
   id: string;
   status: "REQUESTED" | "MATCHED" | "PICKED_UP" | "CANCELLED" | "COMPLETED";
   driver_id: string | null;
@@ -34,8 +59,13 @@ export type Simulation = Options & {
   run_id: string;
   state: "READY" | "PAUSED" | "RUNNING";
   tick: number;
+  spike?: { cell_id: string; end_tick: number };
 };
 export type Frame = {
+  surge_cells: Zone[];
+  pricing_ready: boolean;
+  spike_orders_per_minute: number;
+  spike_duration_seconds: number;
   run_id: string;
   seq: number;
   server_time: string;
@@ -43,6 +73,13 @@ export type Frame = {
   orders: Ride[];
   drivers: Driver[];
 };
+
+export const rupiah = (value: number) => "Rp " + value.toLocaleString("en-US");
+export const multiplier = (bps: number) =>
+  (bps / 10000).toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 4,
+  }) + "×";
 
 export const defaults: Options = {
   driver_count: 16,
@@ -73,8 +110,16 @@ export async function request<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
-    const code = (await res.json().catch(() => null))?.error?.code;
+    const error = (await res.json().catch(() => null))?.error;
+    const code = error?.code;
+    // The first booking may have committed before its response was lost.
+    if (path === "/orders" && code === "QUOTE_USED" && error.order_id) {
+      return request<T>("/orders/" + error.order_id);
+    }
     const messages: Record<string, string> = {
+      QUOTE_EXPIRED: "This fare expired. Refresh it before booking.",
+      SURGE_UNAVAILABLE: "Pricing is temporarily unavailable. Try again.",
+      SPIKE_ACTIVE: "A demand spike is already running.",
       OUTSIDE_AREA: "Choose a location within the Jakarta service area.",
       INVALID_COORDINATES: "Choose two different locations.",
       INVALID_REQUEST: "Check your simulation settings.",

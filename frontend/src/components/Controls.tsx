@@ -1,15 +1,31 @@
 import { Pause, Play, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
-import { defaults, type Options, type Simulation } from "../lib/api";
+import {
+  defaults,
+  type Frame,
+  type Options,
+  type Simulation,
+} from "../lib/api";
 
 type Props = {
   simulation: Simulation;
   pending: boolean;
+  hasPickup: boolean;
+  frame: Frame;
+  onSpike: () => void;
   close: () => void;
   control: (action: "start" | "pause" | "reset", options?: Options) => void;
 };
 
-export function Controls({ simulation: s, pending, close, control }: Props) {
+export function Controls({
+  simulation: s,
+  pending,
+  close,
+  control,
+  hasPickup,
+  frame,
+  onSpike,
+}: Props) {
   const ready = s.state === "READY";
   const running = s.state === "RUNNING";
   const [options, setOptions] = useState<Options>(ready ? defaults : s);
@@ -69,6 +85,36 @@ export function Controls({ simulation: s, pending, close, control }: Props) {
             ? "Pause simulation"
             : "Resume simulation"}
       </button>
+      {running && (
+        <div className="spike">
+          <h3>Demand spike</h3>
+          {s.spike && s.tick < s.spike.end_tick ? (
+            <p role="status">
+              Generating extra orders in cell {s.spike.cell_id}.
+            </p>
+          ) : (
+            <>
+              <p>
+                {hasPickup
+                  ? "Add " +
+                    frame.spike_orders_per_minute +
+                    " orders/min for " +
+                    frame.spike_duration_seconds +
+                    "s around the pickup point."
+                  : "Choose a pickup point on the map to target its area."}
+              </p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={onSpike}
+                disabled={!hasPickup || !frame.pricing_ready || pending}
+              >
+                Trigger demand spike
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {!ready &&
         (!confirm ? (
           <button

@@ -819,3 +819,107 @@ footer {
     transition: none !important;
   }
 }
+.fare,
+.spike {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.fare dl {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.fare dl div {
+  padding-block: 2px;
+}
+.fare dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+.quote-total {
+  margin-bottom: 10px;
+  color: var(--teal);
+  font-weight: 700;
+}
+.quote-total strong {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.expired {
+  color: #99370f;
+}
+.leaflet-tooltip.surge-label {
+  background: #803315;
+  color: #fff;
+  font:
+    800 13px "Manrope Variable",
+    sans-serif;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid white;
+  pointer-events: none;
+}
+.spike .secondary:disabled {
+  color: var(--muted);
+  background: var(--wash);
+}
+.has-route .intro {
+  display: none;
+}
+.has-route .stops {
+  margin-top: 12px;
+}
+.has-route .location {
+  min-height: 52px;
+  padding-block: 6px;
+}
+.has-route .summary,
+.has-route .manual-btn {
+  margin-top: 8px;
+}
+.has-route .figures {
+  padding-block: 8px;
+  margin-block: 6px;
+}
+.has-route .figures strong {
+  font-size: 17px;
+}
+@media (max-width: 760px) {
+  .quote-total {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .quote-total strong {
+    font-size: 18px;
+  }
+  .workspace:has(.quote-total) .map-space {
+    flex-basis: 34%;
+  }
+  .has-route .scroll {
+    padding-block: 12px 6px;
+  }
+  .has-route .fare {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  .fare dl {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .fare dl div {
+    padding-block: 1px;
+  }
+  .has-route .summary h3 {
+    display: inline;
+  }
+  .has-route .figures > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .has-route .figures strong {
+    margin: 0;
+    font-size: 14px;
+  }
+}

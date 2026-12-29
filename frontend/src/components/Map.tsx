@@ -5,6 +5,8 @@ import {
   MapContainer,
   Marker,
   Polyline,
+  Polygon,
+  Tooltip,
   Popup,
   TileLayer,
   useMap,
@@ -14,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Crosshair, Minus, Plus } from "lucide-react";
 import {
   coords,
+  multiplier,
   statusLabel,
   type Frame,
   type Point,
@@ -90,6 +93,7 @@ function Interactions({ onPick, route, picking }: Props) {
       paddingTopLeft: [35, 100],
       paddingBottomRight: [55, 65],
       maxZoom: 16,
+      animate: false,
     });
   }, [map, route]);
   return null;
@@ -126,10 +130,9 @@ export default function JakartaMap(props: Props) {
   const [tileError, setTileError] = useState(false);
   const assignments = new Map(frame?.orders.map((o) => [o.driver_id, o]));
   const path =
-    route?.geometry.coordinates.map(([lon, lat]): L.LatLngTuple => [
-      lat,
-      lon,
-    ]) ?? [];
+    route?.geometry.coordinates.map(
+      ([lon, lat]): L.LatLngTuple => [lat, lon],
+    ) ?? [];
   return (
     <MapContainer
       className={props.picking ? "picking" : ""}
@@ -159,6 +162,26 @@ export default function JakartaMap(props: Props) {
           Map tiles failed to load. Check your connection.
         </div>
       )}
+      {frame?.surge_cells.map((zone) => {
+        const high = zone.surge_bps >= 15000;
+        return (
+          <Polygon
+            key={zone.cell_id}
+            positions={zone.polygon.map(latlng)}
+            interactive={false}
+            pathOptions={{
+              color: high ? "#b43c1f" : "#b96a0b",
+              fillColor: high ? "#f97350" : "#ffbd50",
+              fillOpacity: 0.28,
+              weight: 1.5,
+            }}
+          >
+            <Tooltip permanent direction="center" className="surge-label">
+              {multiplier(zone.surge_bps)}
+            </Tooltip>
+          </Polygon>
+        );
+      })}
       {route && (
         <>
           <Polyline

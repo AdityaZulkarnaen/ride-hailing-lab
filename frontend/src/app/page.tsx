@@ -21,12 +21,16 @@ import {
   Trees,
   X,
 } from "lucide-react";
+import { FareDetails, useCountdown } from "../components/Fare";
 import { Controls } from "../components/Controls";
 import {
   coords,
   defaults,
   minutes,
   point,
+  rupiah,
+  type Quote,
+  type Zone,
   request,
   statusLabel,
   useStream,
@@ -111,6 +115,8 @@ export default function Home() {
   const [destination, setDestination] = useState<Place>();
   const [focus, setFocus] = useState<"pickup" | "destination">("pickup");
   const [route, setRoute] = useState<Route>();
+  const [quote, setQuote] = useState<Quote & { deadline: number }>();
+  const seconds = useCountdown(quote?.deadline);
   const [routing, setRouting] = useState(false);
   const [retry, setRetry] = useState(0);
   const [ride, setRide] = useState<Ride>();
@@ -123,6 +129,7 @@ export default function Home() {
   const current = active && ride?.status !== "CANCELLED" ? active : ride;
   const driver = frame?.drivers.find((d) => d.id === current?.driver_id);
   const running = session?.state === "RUNNING";
+  const canQuote = running && frame?.pricing_ready && !current;
   const terminal =
     current?.status === "CANCELLED" || current?.status === "COMPLETED";
   const isPickup = focus === "pickup";
@@ -132,6 +139,7 @@ export default function Home() {
     setPickup(undefined);
     setDestination(undefined);
     setRoute(undefined);
+    setQuote(undefined);
     setFocus("pickup");
     setManual(false);
     setError("");
@@ -157,16 +165,28 @@ export default function Home() {
       setRouting(false);
       return;
     }
+    // Keep the locked price across SSE updates, pauses and reconnects.
+    if (quote || (current && route)) return;
     const controller = new AbortController();
+    const started = Date.now();
     setRouting(true);
-    request<Route>(
-      "/routes",
+    request<Quote | Route>(
+      canQuote ? "/quotes" : "/routes",
       id,
       { pickup: point(pickup), destination: point(destination) },
       controller.signal,
     )
       .then((data) => {
-        if (!controller.signal.aborted) setRoute(data);
+        if (controller.signal.aborted) return;
+        setError("");
+        if ("quote_id" in data) {
+          const lifetime =
+            Date.parse(data.expires_at) - Date.parse(data.created_at);
+          setQuote({ ...data, deadline: started + lifetime });
+          setRoute(data.route);
+        } else {
+          setRoute(data);
+        }
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message);
@@ -175,7 +195,7 @@ export default function Home() {
         if (!controller.signal.aborted) setRouting(false);
       });
     return () => controller.abort();
-  }, [pickup, destination, id, retry]);
+  }, [pickup, destination, id, retry, canQuote]);
 
   // Terminal orders leave the active snapshot. Read the server's final state.
   useEffect(() => {
@@ -195,6 +215,7 @@ export default function Home() {
   function choose(p: Place) {
     if (current) return;
     setRoute(undefined);
+    setQuote(undefined);
     setError("");
     setManual(false);
     if (isPickup) {
@@ -211,6 +232,7 @@ export default function Home() {
     setManual(false);
     setRide(order);
     setRoute(undefined);
+    setQuote(undefined);
     setPickup(order.pickup);
     setDestination(order.destination);
   }
@@ -221,7 +243,9 @@ export default function Home() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not connect to the API.");
+      setError(
+        e instanceof Error ? e.message : "Could not connect to the API.",
+      );
     } finally {
       setPending(false);
     }
@@ -234,15 +258,34 @@ export default function Home() {
     });
   }
   function book() {
-    if (!pickup || !destination || !route) return;
-    perform(async () =>
-      setRide(
-        await request<Ride>("/orders", id, {
-          pickup: point(pickup),
-          destination: point(destination),
-        }),
-      ),
-    );
+    if (!quote || !seconds) return;
+    perform(async () => {
+      const order = await request<Ride>("/orders", id, {
+        quote_id: quote.quote_id,
+      });
+      setRide(order);
+      setQuote(undefined);
+    });
+  }
+  function refreshFare() {
+    setQuote(undefined);
+    setRoute(undefined);
+    setRetry(retry + 1);
+    setError("");
+  }
+  function spike() {
+    if (!frame || !pickup) return;
+    perform(async () => {
+      const [zone] = await request<Zone[]>(
+        "/surge?lat=" + pickup.lat + "&lon=" + pickup.lon,
+      );
+      await request("/simulation/spikes", id, {
+        cell_id: zone.cell_id,
+        extra_orders_per_minute: frame.spike_orders_per_minute,
+        duration_seconds: frame.spike_duration_seconds,
+      });
+      setSettings(false);
+    });
   }
   function locationInput(kind: "pickup" | "destination", place?: Place) {
     const first = kind === "pickup";
@@ -285,11 +328,7 @@ export default function Home() {
         <div className="ml-auto flex items-center gap-4">
           <div className="connection" role="status">
             <i className={"dot " + (online ? "available" : "waiting")} />
-            {online
-              ? "Connected"
-              : frame
-                ? "Reconnecting"
-                : "Connecting"}
+            {online ? "Connected" : frame ? "Reconnecting" : "Connecting"}
           </div>
           <button
             className={"control-btn " + (settings ? "opened" : "")}
@@ -355,17 +394,20 @@ export default function Home() {
               ))}
             </div>
           )}
-          {settings && session && (
+          {settings && session && frame && (
             <Controls
               key={session.state}
               simulation={session}
               close={() => setSettings(false)}
               control={control}
+              onSpike={spike}
+              hasPickup={!!pickup}
+              frame={frame}
               pending={pending}
             />
           )}
         </section>
-        <section className="booking">
+        <section className={route ? "booking has-route" : "booking"}>
           <div className="scroll">
             <div className="row between">
               <h1>{current ? "Your trip" : "Where to?"}</h1>
@@ -391,6 +433,7 @@ export default function Home() {
                     setPickup(destination);
                     setDestination(pickup);
                     setRoute(undefined);
+                    setQuote(undefined);
                     setFocus(pickup && !destination ? "pickup" : "destination");
                     setError("");
                   }}
@@ -450,7 +493,7 @@ export default function Home() {
                   <strong>{statusLabel[current.status]}</strong>
                 </div>
                 <p>
-                  Order #{current.id.slice(0, 6)}
+                  Order #{current.id.slice(0, 6)} · {rupiah(current.fare_idr)}
                   {driver ? " · " + driver.display_name : ""}
                 </p>
                 {current.status === "MATCHED" && (
@@ -493,6 +536,12 @@ export default function Home() {
                 </p>
               </section>
             )}
+            {quote && !current && <FareDetails fare={quote.fare} />}
+            {running && !frame?.pricing_ready && !quote && !current && (
+              <p className="notice" role="status">
+                Waiting for fresh demand data…
+              </p>
+            )}
             {!current && (!pickup || !destination) && (
               <section className="quick">
                 <h3>Quick picks</h3>
@@ -517,7 +566,7 @@ export default function Home() {
             {error && (
               <p role="alert" className="warning">
                 {error}
-                {pickup && destination && !route && (
+                {pickup && destination && !quote && !current && (
                   <button
                     className="text-btn ml-2"
                     onClick={() => {
@@ -532,22 +581,31 @@ export default function Home() {
             )}
           </div>
           <footer>
-            <div className="session-line">
-              <span>
-                Simulation{" "}
-                {session ? liveLabels[session.state].toLowerCase() : ""}
-              </span>
-              <span>
-                {session?.state === "READY"
-                  ? defaults.driver_count
-                  : (session?.driver_count ?? 0)}{" "}
-                drivers ·{" "}
-                {session?.state === "READY"
-                  ? defaults.orders_per_minute
-                  : (session?.orders_per_minute ?? 0)}{" "}
-                orders/min
-              </span>
-            </div>
+            {quote && !current ? (
+              <div className="quote-total row between">
+                <span className={seconds ? "" : "expired"}>
+                  {seconds ? "Fare locked · " + seconds + "s" : "Fare expired"}
+                </span>
+                <strong>{rupiah(quote.fare.total_idr)}</strong>
+              </div>
+            ) : (
+              <div className="session-line">
+                <span>
+                  Simulation{" "}
+                  {session ? liveLabels[session.state].toLowerCase() : ""}
+                </span>
+                <span>
+                  {session?.state === "READY"
+                    ? defaults.driver_count
+                    : (session?.driver_count ?? 0)}{" "}
+                  {session?.driver_count === 1 ? "driver" : "drivers"} ·{" "}
+                  {session?.state === "READY"
+                    ? defaults.orders_per_minute
+                    : (session?.orders_per_minute ?? 0)}{" "}
+                  orders/min
+                </span>
+              </div>
+            )}
             {!running && !terminal ? (
               <button
                 className="primary"
@@ -564,10 +622,18 @@ export default function Home() {
                   ? "Resume simulation"
                   : "Start simulation"}
               </button>
+            ) : !current && quote && !seconds ? (
+              <button
+                className="primary"
+                disabled={!online || pending}
+                onClick={refreshFare}
+              >
+                Refresh fare
+              </button>
             ) : !current ? (
               <button
                 className="primary"
-                disabled={!online || pending || !route}
+                disabled={!online || pending || !quote || !seconds}
                 onClick={book}
               >
                 Book ride
