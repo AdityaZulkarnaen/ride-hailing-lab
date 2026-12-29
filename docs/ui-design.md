@@ -4,44 +4,12 @@
 
 ## Prioritas layar
 
-Peta menjadi area terbesar. Pengguna perlu melihat lokasi pilihan, perjalanan dan alasan tarif tanpa kehilangan konteks simulasi. Gunakan Next.js dengan TypeScript, Tailwind dan Leaflet di sisi browser. Data bisnis berasal dari API.
+[Keputusan produk](../PRODUCT.md) mengutamakan pemesanan. Di desktop, panel perjalanan mendampingi peta. Pada lebar 760 px atau kurang, peta berada di atas panel. Kontrol simulasi terbuka lewat tombol di header dan dapat ditutup dengan Escape. Manrope dipasang lokal. Warna aksi utama `#00684f` juga menandai titik jemput.
 
-```text
-Ride-Hailing Lab     Jakarta      Status sesi       Koneksi SSE
-Driver tersedia     Menunggu     Dijemput     Dalam perjalanan
-┌──────────────────┬─────────────────────────┬───────────────────┐
-│ Simulasi         │                         │ Perjalanan        │
-│ Driver           │    Peta Jakarta         │ Jemput dan tujuan │
-│ Order per menit  │    Driver dan penumpang │ Jarak dan durasi  │
-│ Seed             │    Rute dan zona surge  │ Rincian tarif     │
-│ Mulai Jeda Reset │                         │ Sisa waktu quote  │
-│ Lonjakan area    │    Legenda dan kredit   │ Pesan / Batalkan  │
-└──────────────────┴─────────────────────────┴───────────────────┘
-Riwayat status order terpilih dan notifikasi
-```
-
-Di layar sempit, pertahankan peta di atas panel bawah yang dapat dilipat. Pisahkan tab Kontrol dan Perjalanan. Sisakan ruang atribusi saat panel terbuka. Sediakan label input, navigasi keyboard, fokus terlihat, alternatif input koordinat dan teks status yang dapat dibaca tanpa membedakan warna.
-
-## Interaksi pemesanan
-
-1. Klik pertama memilih jemput dan klik kedua memilih tujuan. Pengguna dapat memilih ulang salah satu titik. Mengubah pilihan membatalkan pratinjau lama. Abaikan respons terlambat milik pasangan titik sebelumnya.
-2. Tampilkan rute, jarak dan durasi perjalanan. Mulai Tahap 3 tampilkan dasar, komponen jarak, waktu, pengali, penyesuaian minimum, total rupiah serta sisa waktu quote dari jam server. Tandai estimasi garis lurus dengan garis putus-putus dan teks.
-3. Aktifkan Pesan setelah pratinjau valid dan sesi berjalan. Cegah klik ganda saat menunggu. Setelah expiry, tawarkan harga baru untuk dikonfirmasi. Jangan mengirim order otomatis setelah perubahan harga.
-4. Saat REQUESTED tampilkan waktu menunggu. Saat MATCHED sorot driver dan ETA jemput. Tampilkan Batalkan hanya di dua status itu. Saat PICKED_UP tampilkan sisa perjalanan. Setelah COMPLETED tampilkan ringkasan dan sejak Tahap 4 status pembayaran.
-5. Mode Pilih area memanfaatkan klik berikutnya untuk memilih sel lonjakan. Minta laju tambahan dan durasi, tampilkan batas sel, lalu kembali ke mode perjalanan tanpa mengubah pickup.
-
-## Lapisan peta
-
-| Objek | Penanda | Detail |
-|---|---|---|
-| Driver bebas | Mobil hijau | Usia posisi, ID, status |
-| Menuju jemput | Mobil biru | ID order dan ETA jemput |
-| Mengantar | Mobil ungu | Tujuan dan status |
-| Penumpang menunggu | Orang oranye | Waktu tunggu dan pickup |
-| Tujuan | Bendera | Koordinat |
-| Zona surge | Poligon transparan kuning hingga merah | Angka pengali, waktu sampel dan sel terpilih |
-
-Perbarui marker berdasarkan ID. Interpolasi visual mengikuti geometri jalan bila tersedia. Sembunyikan posisi basi dari daftar tersedia. Saat SSE putus tampilkan waktu pembaruan terakhir dan hentikan animasi yang menebak posisi. Pulihkan dari snapshot baru. Bedakan peta kosong, data belum dimuat, tile gagal dan gangguan API.
+1. Pengguna memilih dua titik dengan klik, lokasi cepat atau input koordinat. Panel merangkum jarak dan durasi dari API. Garis putus-putus dan teks perkiraan menjelaskan fallback.
+2. Tombol utama mengikuti keadaan sesi. Mulai atau lanjutkan simulasi untuk memesan. Saat menjalankan sesi baru, buka kontrol untuk memilih jumlah driver, laju dan seed. Reset meminta konfirmasi.
+3. Mobil hijau tersedia, biru menjemput dan ungu mengantar. Ringkasan juga memakai label teks. Penumpang menunggu diberi ikon orang. Pada order terpilih, ikon ditempatkan di dalam pin jemput agar keduanya terlihat. Klik penumpang atau buka daftar order untuk mengikuti perjalanan.
+4. SSE mengganti marker menurut ID dari snapshot terkini. Browser menandai koneksi terputus dan memblokir pemesanan sampai data segar diterima. Worker menghitung posisi di sepanjang jalan. Tarif, hitung mundur quote dan zona surge dijadwalkan pada Tahap 3.
 
 ## Peta dasar dan atribusi
 

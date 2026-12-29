@@ -2,7 +2,7 @@
 
 [Daftar keputusan](../architecture.md) · [Rancangan terkait](../api-design.md)
 
-**Status** — Diterima sebagai rancangan Tahap 0. Verifikasi implementasi mengikuti [build plan](../../BUILDPLAN.md).
+**Status** Diterapkan dan [diuji pada Tahap 2](../reports/tahap-2.md).
 
 ## Konteks
 
@@ -18,7 +18,7 @@ Gunakan EventSource untuk menerima snapshot awal dan update bernomor. Gunakan HT
 
 ## Konsekuensi
 
-Server perlu membatasi antrean per koneksi dan mengelola klien lambat. Snapshot membuat pemulihan sederhana, tetapi perubahan sementara selama offline dapat terlewat. Riwayat penting disimpan secara terpisah.
+API berbagi satu snapshot per interval. Tiap update memuat daftar lengkap dan punya tenggat tulis. Ini memudahkan pemulihan tanpa menyimpan antrean per browser. Beban jaringan bertambah seiring jumlah driver, order dan klien. Snapshot membuat pemulihan sederhana, tetapi perubahan sementara selama offline dapat terlewat. Riwayat penting disimpan secara terpisah.
 
 ## Verifikasi dan kondisi peninjauan
 

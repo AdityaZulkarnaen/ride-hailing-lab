@@ -13,26 +13,27 @@ Gunakan objek `{lat, lon}` pada kontrak HTTP. Adapter OSRM dan GeoJSON menggunak
 
 **Garis lurus.** Hitung jarak Haversine dengan radius bumi dari konfigurasi, lalu bagi dengan kecepatan rata-rata positif dalam meter per detik. Geometri memuat dua titik. Tandai `estimator=straight_line` dan `is_estimate=true`. Angka tidak memperhitungkan belokan, sungai atau kemacetan.
 
-**OSRM.** Gunakan profil mobil lokal. Route memberikan geometri GeoJSON lengkap, jarak dan durasi. Table memakai driver sebagai sources dan pickup sebagai destination. Arah ini penting pada jalan satu arah. Pertahankan pemetaan indeks kandidat ke ID. Gunakan durasi asli untuk pemeringkatan lalu bulatkan jarak dan waktu nonnegatif ke bilangan bulat terdekat, pecahan setengah ke atas, sebelum penetapan tarif. `estimator=osrm` dan `is_estimate=false` berarti hasil jaringan jalan, dengan durasi yang tetap berupa estimasi. Rujuk [OSRM HTTP API](https://project-osrm.org/docs/v5.24.0/api/) dan cocokkan dengan versi image terpilih saat implementasi.
+**OSRM.** Gunakan profil mobil lokal. Route memberikan geometri GeoJSON lengkap, jarak dan durasi. Table memakai driver sebagai sources dan pickup sebagai destination. Arah ini penting pada jalan satu arah. Pertahankan pemetaan indeks kandidat ke ID. Gunakan durasi asli untuk pemeringkatan lalu bulatkan jarak dan waktu nonnegatif ke bilangan bulat terdekat, pecahan setengah ke atas, sebelum penetapan tarif. `estimator=osrm` dan `is_estimate=false` berarti hasil jaringan jalan, dengan durasi yang tetap berupa estimasi. Rujuk [OSRM HTTP API](https://project-osrm.org/docs/v5.24.0/api/) dan versi image yang tercatat dalam dataset.json.
 
 ## Saat OSRM bermasalah
 
 | Kondisi | Keputusan |
 |---|---|
 | Koordinat salah atau di luar area | Tolak input sebelum routing |
-| Timeout, koneksi putus, 5xx atau respons rusak | Pakai garis lurus untuk permintaan tersebut, catat fallback_reason dan metrik |
+| Timeout, koneksi putus, 5xx atau respons rusak | Pakai garis lurus untuk permintaan tersebut, sertakan fallback_reason pada rute |
 | Sebagian sel Table kosong | Lewati pasangan yang tak terjangkau dan pilih ETA OSRM valid terkecil |
 | Semua pasangan kosong atau NoTable | Hitung ulang seluruh daftar valid dengan garis lurus dan tandai perkiraan |
 | Route gagal menemukan jalan | Tampilkan dua titik dengan garis putus-putus dan keterangan bahwa jalan belum terverifikasi |
 
 Hindari mengurutkan durasi OSRM bercampur waktu garis lurus pada satu pencarian. Jika satu bagian permintaan tabel gagal secara teknis, gunakan metode yang sama untuk seluruh daftar. Simpan metadata jemput terpisah dari metadata perjalanan. Quote yang sudah diterbitkan tidak dihitung ulang ketika OSRM pulih.
 
-## Rencana script Tahap 2
+## Persiapan Jakarta
 
-1. Sediakan script PowerShell di `scripts/osrm/` yang menerima URL sumber, batas area, direktori kerja dan versi image. Gunakan ekstrak Java dari [Geofabrik Indonesia](https://download.geofabrik.de/asia/indonesia.html). Catat tanggal ekstrak serta checksum. Dukung pemakaian ulang PBF lokal.
-2. Potong menggunakan [osmium extract](https://osmcode.org/osmium-tool/manual.html) dengan bounding box barat, selatan, timur, utara atau poligon. Tambahkan margin untuk jalan yang melintasi tepi. Usulan awal area demo daratan Jakarta adalah `106.68, -6.38, 106.98, -6.08`. Ini kotak simulasi dan bisa mencakup area tetangga. Validasi batas serta titik contoh sebelum memakainya.
-3. Ikuti [alur MLD OSRM](https://github.com/Project-OSRM/osrm-backend) dengan satu versi image untuk `osrm-extract` memakai profil mobil, `osrm-partition`, `osrm-customize` dan `osrm-routed` dengan algoritma MLD. Pertahankan seluruh berkas pendamping hasil preprocessing.
-4. Kerjakan di direktori sementara. Hentikan jika berkas rusak atau langkah gagal. Uji Route dua titik dan Table dua driver di Jakarta sebelum mengganti dataset lokal yang berfungsi.
-5. Simpan data di `data/osrm/` di luar Git. Dokumentasikan sumber [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ruang disk aktual, waktu proses, versi dan perintah yang diuji.
+Jalankan [prepare.ps1](../scripts/osrm/prepare.ps1) dari PowerShell. [Panduan lokal](local-development.md) menjelaskan cara mengaktifkan profil routing.
 
-Script ini dijadwalkan untuk Tahap 2. Tidak ada unduhan peta pada Tahap 0.
+1. Ambil ekstrak Java dari [Geofabrik](https://download.geofabrik.de/asia/indonesia.html) ke `data/osrm/java.osm.pbf`. File yang ada dipakai kembali. Gunakan `-SourceFile` untuk memilih PBF lain. Unduhan memakai curl dengan resume dan nama sementara.
+2. [Osmium](https://osmcode.org/osmium-tool/manual.html) memotong kotak `106.65,-6.41,106.99,-6.05` dengan strategi complete_ways. Area layanan `106.68,-6.38,106.98,-6.08` lebih kecil agar jalan dekat tepi dapat memutar. Kotak ini mencakup sebagian daerah tetangga.
+3. OSRM v5.27.1 menjalankan extract dengan car.lua, partition dan customize untuk MLD dalam direktori versi terpisah. Server sementara memeriksa Route dan Table sebelum menulis `dataset.json` dan `active.env`. Direktori lama tetap ada. Script mencatat SHA256 untuk membandingkan input antarpercobaan.
+4. Tanpa `OSRM_DATA`, Compose memilih StraightLine langsung. Dengan dataset aktif, timeout OSRM 1,5 detik memicu fallback per permintaan. Segmen simulasi yang sudah dimulai tetap menggunakan geometri awal sampai selesai.
+
+Lihat [hasil pengukuran](reports/tahap-2.md). Data jalan dari [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). File lokal dan hasil preprocessing dikecualikan dari Git.

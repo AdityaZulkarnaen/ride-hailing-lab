@@ -2,7 +2,7 @@
 
 [Beranda](../README.md) · [Tahapan](../BUILDPLAN.md)
 
-## Tahap 1
+## Tahap 2
 
 Jalankan perintah dari root repo di PowerShell. Docker Desktop harus menjalankan container Linux. Go dan PostgreSQL lokal tidak diperlukan.
 
@@ -18,6 +18,8 @@ Periksa daemon dengan `docker info`. Bila belum aktif, buka Docker Desktop dan t
 
 ### Demo dengan proses terpisah
 
+Ikuti [README](../README.md) untuk menjalankan OSRM dan dashboard. Perintah di bawah memakai mode garis lurus tanpa dataset. Bila memakai `--env-file data/osrm/active.env` bersama pengaturan lokal, tambahkan `--env-file .env` sebelum berkas dataset. Pastikan password cocok dengan volume PostgreSQL yang sudah ada.
+
 ```powershell
 docker compose --profile tools config -q
 docker compose up -d --build
@@ -30,7 +32,15 @@ docker compose exec -T postgres psql -U ride -d ride -c "SELECT event_type, coun
 
 Compose menjalankan migrasi dahulu. Status `Exited (0)` untuk migrate menunjukkan sukses. API dan worker memakai image yang sama dengan perintah berbeda. Endpoint /health memeriksa proses API. Endpoint /ready memeriksa koneksi database dan Redis. Jika port diganti ke 18081, jalankan `.\scripts\smoke.ps1 -BaseUrl http://127.0.0.1:18081`.
 
-Smoke test membuat satu driver dan satu order permanen di database demo. Setiap perjalanan lengkap menambah empat baris outbox. Jalankan pada sesi tanpa permintaan lain yang menunggu. Lokasi driver hanya berlaku 30 detik. Kirim ulang posisi menggunakan waktu UTC sekarang bila ingin memesan lagi secara manual.
+Smoke test memulai sesi READY dengan 16 driver, laju nol dan seed 42 atau memakai sesi RUNNING yang ada. Jalankan saat ada driver tersedia di dekat Monas. Setiap perjalanan lengkap menambah empat baris outbox. Worker mengirim posisi dan perubahan status secara otomatis.
+
+### Dashboard
+
+Pakai Node.js 22.20 dan npm dari folder `frontend`. Jalankan `npm.cmd ci` setelah clone. Untuk pengembangan, jalankan `npm.cmd run dev -- --webpack --port 13000`. Untuk produksi lokal, jalankan `npm.cmd run build`, `npm.cmd run check` dan `npm.cmd run start -- --port 13000`. Jika port API berubah, atur misalnya `$env:API_URL='http://127.0.0.1:18081'` sebelum build atau dev. Next.js meneruskan `/api/*` ke Go termasuk SSE.
+
+Dengan dashboard dan sesi RUNNING, jalankan `npm.cmd run test:e2e` di terminal lain dari frontend. Gunakan Chrome lokal, 16 driver, laju 0 dan seed 42. Tes menulis dua order demo. Tes memeriksa jarak 4,01 km untuk dataset [laporan](reports/tahap-2.md). Jika memakai data lain, verifikasi perbedaan melalui Route sebelum mengubah ekspektasi. Tile diganti dengan SVG lokal. Opsi `LAB_URL` dan `PLAYWRIGHT_CHANNEL` mengubah URL serta browser.
+
+Hentikan server Next dengan Ctrl+C. Untuk demo OSRM gunakan `docker compose --env-file data/osrm/active.env --profile routing down` dari root repo. Volume tetap tersimpan.
 
 ### Pengujian terisolasi
 
@@ -58,9 +68,9 @@ Versi modul Go terkunci di go.mod dan go.sum. Tag image mengikuti versi minor. L
 
 ## Konfigurasi dan isolasi
 
-- `configs/app.yaml` mengatur alamat layanan, timeout, interval SSE, retry publisher dan consumer. Rahasia koneksi berasal dari variabel lingkungan. `.env.example` hanya berisi contoh aman.
-- `configs/matching.yaml` mengatur radius, batas kandidat, umur lokasi maksimum 30 detik, interval pencarian, strategi, batas batch dan kecepatan fallback.
-- `configs/pricing.yaml` mengatur [seluruh parameter harga](pricing.md). `configs/simulation.yaml` mengatur wilayah, seed, jumlah driver, order per menit, tick dan lonjakan.
+- `configs/app.yaml` mengatur alamat layanan, batas area, timeout dan koneksi. Rahasia berasal dari lingkungan.
+- `configs/matching.yaml` mengatur radius, batas kandidat, umur posisi 30 detik, polling dan kecepatan fallback.
+- `configs/simulation.yaml` mengatur pusat sebaran, tick, kecepatan simulasi, interval SSE dan batas input. Seed, jumlah driver dan laju dipilih saat start. Konfigurasi harga menyusul pada Tahap 3.
 - Validasi konfigurasi sebelum proses menerima pekerjaan. Laporkan nama parameter bermasalah tanpa menulis rahasia. Simpan konfigurasi efektif tanpa rahasia bersama hasil eksperimen.
 - Gunakan nama proyek Compose, database, namespace Redis, topik dan volume terpisah untuk pengujian. Jangan reset volume pengembangan saat mengulang tes. Simpan PBF dan hasil OSRM di `data/osrm/` di luar Git.
 

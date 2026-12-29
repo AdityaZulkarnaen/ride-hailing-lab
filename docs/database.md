@@ -44,7 +44,7 @@ Partial unique index tetap berlaku saat dua proses membaca kandidat yang sama. V
 
 ## Perubahan bertahap
 
-**Tahap 2.** Tambahkan state, seed, driver_count, orders_per_minute, tick dan konfigurasi sesi pada runs. Simpan checkpoint simulasi yang cukup untuk melanjutkan dari order terbuka setelah restart. Arsipkan sesi lama tanpa menghapus order dan event. Referensi sesi lama tetap tersedia untuk audit.
+**Tahap 2.** [Migrasi 002](../backend/migrations/002_simulation.sql) mengarsipkan sesi awal dan menambahkan state, seed, driver_count, orders_per_minute, tick serta checkpoint JSONB pada runs. Checkpoint berisi progres armada dan jumlah order otomatis. Satu sesi READY baru dibuat tanpa menghapus order atau event historis.
 
 **Tahap 3.** Tambahkan quotes dengan id, run_id, pickup, destination, distance_meters, duration_seconds, estimator, is_estimate, cell_id, surge_bps, fare_breakdown, total_idr, created_at dan expires_at. Simpan geometri atau referensi rute yang dipakai untuk pratinjau. Tambahkan quote_id unik, fare_idr dan sumber harga pada orders. FK memastikan quote berasal dari sesi yang sama.
 
@@ -63,7 +63,7 @@ Perhatikan bahwa [aturan NOT VALID pada PostgreSQL](https://www.postgresql.org/d
 | Pembayaran | Periksa order, simpan kunci, hasil dan event pembayaran |
 | Consumer | Catat pemrosesan event bersama efek lokal seperti notifikasi |
 
-Gunakan transaksi singkat READ COMMITTED dengan row lock dan kondisi pada perubahan. Sejak ada reset, operasi bisnis mengambil shared lock pada baris sesi aktif sebelum mengunci entitas, sedangkan reset meminta lock eksklusif. Urutan berikutnya adalah order lalu driver untuk matching, atau quote sebelum membuat order baru. Jangan membuka transaksi ketika menunggu OSRM atau Kafka.
+Gunakan transaksi singkat READ COMMITTED dengan row lock dan kondisi pada perubahan. Matching mengunci order lalu driver. Saat INSERT atau UPDATE order dan driver, trigger guard_run memeriksa state dan mengambil FOR SHARE pada sesi aktif. Pause dan reset meminta FOR UPDATE pada sesi, tanpa mengunci ulang order atau driver. Sejak Tahap 3, konsumsi quote akan mengunci quote sebelum membuat order. Jangan membuka transaksi ketika menunggu OSRM atau Kafka.
 
 ## Data sementara di Redis
 

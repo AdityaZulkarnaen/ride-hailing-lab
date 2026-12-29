@@ -31,13 +31,15 @@
 
 **Prasyarat** Kontrak order dan matching Tahap 1 stabil.
 
-- [ ] Siapkan script unduh, pemotongan data Jakarta, preprocessing profil mobil, container OSRM dan uji rute lokal.
-- [ ] Tambahkan implementasi OSRM pada TravelTimeEstimator, tabel ETA ke pickup, bentuk rute dan fallback bertanda.
-- [ ] Implementasikan kontrol simulator, generator order HTTP, pergerakan mengikuti jalan, snapshot dan SSE.
-- [ ] Buat frontend Next.js, Tailwind, TypeScript dan Leaflet. Tambahkan atribusi, klik titik, pratinjau, tombol pesan, order aktif, penumpang, driver dan indikator koneksi.
-- [ ] Uji kasus jalan satu arah, OSRM mati, reconnect, jeda dan reset. Jalankan regresi, build frontend, tes interaksi peta, perbarui README dan laporan.
+- [x] Siapkan script unduh, pemotongan data Jakarta, preprocessing profil mobil, container OSRM dan uji rute lokal.
+- [x] Tambahkan implementasi OSRM pada TravelTimeEstimator, tabel ETA ke pickup, bentuk rute dan fallback bertanda.
+- [x] Implementasikan kontrol simulator, generator order HTTP, pergerakan mengikuti jalan, snapshot dan SSE.
+- [x] Buat frontend Next.js, Tailwind, TypeScript dan Leaflet. Tambahkan atribusi, klik titik, pratinjau, tombol pesan, order aktif, penumpang, driver dan indikator koneksi.
+- [x] Uji kasus jalan satu arah, OSRM mati, reconnect, jeda dan reset. Jalankan regresi, build frontend, tes interaksi peta, perbarui README dan laporan.
 
 **Lulus AC-04, AC-05, AC-06** bila driver dengan ETA valid paling kecil terpilih, demo berjalan dengan browser ditutup lalu dibuka, dan kegagalan routing ditandai di API serta UI.
+
+[Hasil pemeriksaan Tahap 2](docs/reports/tahap-2.md) mencakup rute Jakarta, kegagalan dan pemulihan OSRM, kontrol, browser dan regresi konkurensi.
 
 ## Tahap 3 · Harga dan permintaan
 

@@ -2,7 +2,7 @@
 
 [Daftar keputusan](../architecture.md) · [Rancangan terkait](../routing.md)
 
-**Status** — Diterima sebagai rancangan Tahap 0. Verifikasi implementasi mengikuti [build plan](../../BUILDPLAN.md).
+**Status** Diterapkan dan [diuji pada Tahap 2](../reports/tahap-2.md).
 
 ## Konteks
 
@@ -14,7 +14,7 @@ Garis lurus saja mudah direproduksi tetapi mengabaikan jaringan jalan. Menolak s
 
 ## Keputusan
 
-Gunakan OSRM Table untuk penjemputan dan Route untuk geometri. Letakkan kedua metode di TravelTimeEstimator. Sediakan implementasi garis lurus dengan is_estimate dan alasan saat terjadi fallback.
+Gunakan OSRM Table untuk penjemputan dan Route untuk geometri. Letakkan kedua metode di TravelTimeEstimator. Sediakan implementasi garis lurus dengan is_estimate dan alasan saat terjadi fallback. Tanpa dataset, Compose langsung memilih garis lurus sehingga startup armada tidak menunggu timeout OSRM per driver.
 
 ## Konsekuensi
 

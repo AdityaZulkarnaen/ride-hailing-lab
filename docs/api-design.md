@@ -2,11 +2,11 @@
 
 [Arsitektur](architecture.md) · [Status](state-machine.md) · [Harga](pricing.md) · [Event](events.md)
 
-Endpoint Tahap 1 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
+Endpoint Tahap 1 dan 2 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
 
 ## Konvensi
 
-Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, titik di luar area dan pickup yang sama dengan tujuan. Sejak Tahap 2 baca `GET /simulation` untuk memperoleh run_id. Sertakan `X-Run-Id` pada penulisan terkait sesi, termasuk reset. Server menolak sesi lama dengan 409. Tahap 1 memakai satu sesi bawaan. Pembacaan dashboard memakai sesi aktif.
+Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, titik di luar area dan pickup yang sama dengan tujuan. Sejak Tahap 2 baca `GET /simulation` untuk memperoleh run_id. Sertakan `X-Run-Id` pada penulisan terkait sesi, termasuk reset. Server menolak sesi lama dengan 409. Header tidak diperlukan untuk `POST /routes` yang hanya membaca. Saat READY atau PAUSED, hanya kontrol dan pembatalan sah yang boleh mengubah data. Pembacaan dashboard memakai sesi aktif.
 
 ## Endpoint per tahap
 
@@ -26,7 +26,7 @@ Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, ti
 | 2 | POST /routes | pickup, destination → 200 rute dan metadata estimasi |
 | 2 | GET /simulation | 200 run_id, state, konfigurasi efektif dan tick terakhir |
 | 2 | POST /simulation/start | driver_count, orders_per_minute, seed dari READY. Body kosong saat melanjutkan PAUSED → 200 RUNNING |
-| 2 | POST /simulation/pause | 200 setelah aksi tick yang berjalan selesai dan state PAUSED |
+| 2 | POST /simulation/pause | 200 PAUSED setelah aksi HTTP yang sedang diproses selesai |
 | 2 | POST /simulation/reset | 200 dengan run_id baru dan state READY |
 | 2 | GET /snapshot | 200 kondisi dashboard lengkap |
 | 2 | GET /events | 200 text/event-stream dengan snapshot dan pembaruan |
@@ -107,7 +107,7 @@ Saat routing gagal, objek route menyertakan alasan dan garis dua titik. Order de
 |---|---|---|
 | 400 | INVALID_REQUEST, IDEMPOTENCY_KEY_REQUIRED | Perbaiki bentuk permintaan atau header |
 | 404 | NOT_FOUND | Segarkan data terkait |
-| 409 | INVALID_TRANSITION, RUN_CHANGED, LOCATION_OUTDATED | Ambil keadaan terbaru, jangan ulangi buta |
+| 409 | INVALID_TRANSITION, RUN_CHANGED, NOT_RUNNING, LOCATION_OUTDATED | Ambil keadaan terbaru, jangan ulangi buta |
 | 409 | QUOTE_USED, QUOTE_EXPIRED | Tampilkan order sebelumnya atau minta quote baru |
 | 409 | IDEMPOTENCY_CONFLICT, ALREADY_PAID | Periksa input dan hasil yang tersimpan |
 | 422 | OUTSIDE_AREA, INVALID_COORDINATES | Perbaiki pilihan titik |
@@ -117,6 +117,8 @@ Pembayaran FAILED adalah hasil bisnis yang sudah tersimpan. Gangguan 503 dapat d
 
 ## Sinkronisasi dashboard
 
-Saat `GET /events` tersambung, kirim event `snapshot` yang memuat run_id, seq, server_time, simulation, drivers, orders, metrics dan sejak Tahap 3 surge_cells. Kirim `update` dengan perubahan setelahnya, termasuk ID yang harus dihapus dari peta. Kirim heartbeat sebagai komentar SSE saat sepi. Setiap pesan data memiliki ID gabungan run_id dan seq.
+`GET /events` mengirim `snapshot` saat tersambung, saat run_id berubah, atau jika nomor urut terlewat. Event `update` juga berisi keadaan lengkap. Klien mengganti daftar driver dan order aktif sehingga marker yang tidak ada lagi otomatis hilang. Gunakan `GET /snapshot` untuk memeriksa bentuk data yang sama tanpa membuka stream.
 
-Gunakan nomor urut dalam aliran aktif. Abaikan duplikat, dan ganti seluruh state lokal jika snapshot baru diterima. Saat nomor terlewat, koneksi ulang atau run_id berganti, mulai dengan snapshot penuh. Server dapat mengabaikan Last-Event-ID karena selalu mengirim kondisi terkini dahulu. Batasi antrean per klien dan putuskan koneksi lambat agar tidak menahan klien lain. Riwayat event penting dibaca dari penyimpanan bisnis.
+Setiap pesan memakai ID `run_id/seq` dan memuat `run_id`, `seq`, `server_time`, `simulation`, `drivers` dan `orders`. Nomor urut berlaku di proses API saat ini. Snapshot pertama menggantikan data lama meski server baru saja restart. Server tidak memutar ulang riwayat Last-Event-ID.
+
+API berbagi satu hasil baca per interval (bawaan 1 detik) antarbrowser. Frame berkala berfungsi sebagai penanda koneksi hidup. Setiap penulisan memiliki tenggat. Browser mencoba menyambung ulang setelah 6,5 detik tanpa frame. [ADR 007](adr/007-server-sent-events.md) menjelaskan kompromi biaya jaringan.

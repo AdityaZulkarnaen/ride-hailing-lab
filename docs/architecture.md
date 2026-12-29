@@ -4,6 +4,8 @@
 
 Satu Go module melayani dua proses. Entry point menyusun dependency. Aturan bisnis berada di paket domain sehingga jalur HTTP dan pekerjaan latar dapat memanggil fungsi transaksi yang sama. Simulator berperan sebagai klien biasa saat melakukan aksi bisnis.
 
+Diagram menunjukkan arsitektur target. Sampai Tahap 2, worker menjalankan matching dan simulator. Event masih tersimpan di outbox PostgreSQL. Publisher, Kafka dan consumer dijadwalkan pada Tahap 4.
+
 ```mermaid
 flowchart LR
   UI["Next.js dan Leaflet"] -->|HTTP| API["Go API"]
@@ -47,7 +49,7 @@ backend/
   internal/
     driver/ order/ matching/ routing/
     pricing/ quote/ payment/ notification/
-    simulator/ realtime/ outbox/ config/
+    simulator/ session/ httpapi/ outbox/ config/
     platform/               postgres/, redis/, kafka/, httpserver/
   migrations/               SQL berurutan
   tests/                    integration/, concurrency/, scenarios/, chaos/

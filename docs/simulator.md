@@ -2,29 +2,28 @@
 
 [API](api-design.md) · [Dashboard](ui-design.md) · [Rute](routing.md) · [Eksperimen](testing.md)
 
-Simulator berada dalam worker. API menyimpan kontrol sesi dan menyediakan kontrak bisnis. Worker boleh membaca pengaturan dan menyimpan checkpoint internal. Pembuatan driver, update posisi, pemesanan, pickup, penyelesaian dan payment melewati HTTP seperti aksi pengguna. Pisahkan generator dan matching agar pengujian dapat mengaktifkan satu komponen saja.
+Simulator berada dalam worker. API menyimpan kontrol sesi dan menyediakan kontrak bisnis. Worker boleh membaca pengaturan dan menyimpan checkpoint internal. Pembuatan driver, update posisi, pemesanan, pickup, dan penyelesaian melewati HTTP seperti aksi pengguna. Pisahkan generator dan matching agar pengujian dapat mengaktifkan satu komponen saja.
 
 ## Kontrol
 
 | State awal | Aksi | Hasil |
 |---|---|---|
 | READY | Start dengan jumlah driver, laju order per menit dan seed | RUNNING, buat armada awal sekali |
-| RUNNING | Pause | PAUSED, hentikan generator, jam simulasi, pergerakan dan matching otomatis setelah pekerjaan berjalan selesai |
+| RUNNING | Pause | PAUSED, hentikan generator, jam simulasi, pergerakan dan matching otomatis setelah aksi HTTP yang sudah diterima selesai |
 | PAUSED | Start tanpa konfigurasi baru | RUNNING, lanjutkan sesi yang sama tanpa menggandakan driver |
 | READY, RUNNING atau PAUSED | Reset | Arsipkan sesi, buat run_id baru berstatus READY, kosongkan tampilan dan pembangkit acak |
 | RUNNING | Lonjakan di satu cell_id | Tambahkan laju sementara selama durasi simulasi tertentu |
 
-Saat READY atau PAUSED, nonaktifkan tombol pesan untuk sesi simulasi dan tolak order baru dari klien simulasi. Tahap 1 memakai sesi bawaan yang aktif tanpa kontrol simulator. Pembatalan yang sah tetap tersedia. Pause tidak mematikan pengiriman outbox, notifikasi atau jam kedaluwarsa quote. Posisi lama tetap menjadi basi. Saat melanjutkan, kirim pengamatan baru atas posisi terkini sebelum mengaktifkan matching.
+Saat READY atau PAUSED, server menolak order baru. Pembatalan yang sah tetap tersedia. Pause menunggu aksi HTTP yang sedang diproses, sehingga dapat terjadi di tengah tick. Posisi tetap menua dan diabaikan setelah 30 detik. Saat dilanjutkan, matching dan pengiriman posisi berjalan independen.
 
-Reset memperoleh lock eksklusif sesi. Pekerjaan lama mengirim run_id sebelumnya dan ditolak jika sesi sudah berubah. Pisahkan key Redis berdasarkan sesi dan bersihkan data sementara lama secara terbatas. Simpan order historis, pembayaran dan outbox. Status PICKED_UP tidak boleh dipaksa menjadi CANCELLED. Driver baru mendapat ID baru.
+Reset mengarsipkan sesi lama, membuat sesi READY baru dan mengganti namespace Redis. Header X-Run-Id melindungi sesi baru dari permintaan lama. PostgreSQL menjaga riwayat order dan outbox. Status PICKED_UP tidak dipaksa menjadi CANCELLED.
 
 ## Siklus per tick
 
-1. Baca sesi aktif dan waktu simulasi. Gunakan generator acak dengan seed terpisah untuk posisi, tujuan dan order agar perubahan urutan matching tidak menggeser input permintaan.
-2. Akumulasikan `orders_per_minute × elapsed_seconds / 60`. Buat sejumlah bagian bulat dan simpan pecahannya untuk tick berikut. Lonjakan memiliki akumulator tambahan dengan pickup dalam sel terpilih. Laju nol memungkinkan demo manual.
-3. Gunakan titik daratan yang bisa dirutekan. Batasi percobaan mencari titik jalan dan catat kegagalan. Kirim order langsung pada Tahap 2. Sejak Tahap 3 buat satu quote per order dan teruskan quote_id ke API.
-4. Baca order aktif. Driver tersedia berkeliling di jalan. Saat MATCHED, ganti rute ke pickup. Saat tiba kirim pickup lalu ikuti rute ke tujuan. Saat tiba di tujuan, perbarui lokasi, kirim complete dan sejak Tahap 4 payment. Jika order dibatalkan, hentikan rute jemput.
-5. Simpan tick dan progres yang diperlukan untuk pemulihan. Setelah restart, cocokkan status order dan ID driver dengan API sebelum mengirim aksi lagi. Hindari mengulang permintaan tanpa memeriksa hasil ketika respons hilang.
+1. [Worker](../backend/internal/simulator/engine.go) membaca sesi lewat HTTP. Saat pertama aktif, pulihkan checkpoint atau daftarkan armada. Seed terpisah menurut jenis titik dan indeks menjaga urutan tujuan patroli serta permintaan tetap dapat diulang.
+2. Baca order aktif. Driver kosong berpatroli. MATCHED mengganti tujuan ke titik jemput. Saat tiba, panggil pickup. Setelah PICKED_UP arahkan ke tujuan, kemudian panggil complete. Pembatalan mengembalikan driver ke patroli.
+3. Hitung target kumulatif `floor((tick + 1) × detik_per_tick × laju / 60)` dan kirim selisih lewat POST /orders. Laju 0 berarti pemesanan manual saja. Satu tick bawaan berdurasi satu detik. Faktor 12 mempercepat gerak kendaraan saja.
+4. Simpan jumlah order buatan dan progres per driver di PostgreSQL. Satu proses worker mengelola generator. Crash antara pembuatan order dan penyimpanan checkpoint masih bisa mengulang permintaan. Seed menjamin input acak yang sama, sementara hasil matching bergantung pada urutan transaksi.
 
 ## Bergerak di jalan
 
