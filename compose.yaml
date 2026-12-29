@@ -19,7 +19,8 @@ x-backend: &backend
   image: ${COMPOSE_PROJECT_NAME}-backend:local
   environment:
     <<: *env
-    OSRM_URL: http://osrm:5000
+    # Without a prepared dataset, skip DNS and use StraightLine immediately.
+    OSRM_URL: "${OSRM_DATA:+http://osrm:5000}"
     API_URL: http://api:8080
   volumes:
     - ./configs:/configs:ro
