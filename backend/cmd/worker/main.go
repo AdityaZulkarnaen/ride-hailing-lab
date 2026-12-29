@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
-	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/platform"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/platform"
+	"github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/simulator"
 )
 
 func main() {
@@ -22,9 +25,13 @@ func main() {
 	}
 	defer app.Close()
 	slog.Info("worker started", "run_id", app.Orders.RunID)
+	engine := simulator.Engine{App: app, URL: os.Getenv("API_URL"), Client: &http.Client{Timeout: app.Config.App.RequestTimeout}}
+	stopped := make(chan struct{})
+	go func() { defer close(stopped); engine.Run(ctx) }()
 	app.Matcher().Run(ctx, func(err error) {
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
 			slog.Error("matching sweep", "error", err)
 		}
 	})
+	<-stopped
 }
