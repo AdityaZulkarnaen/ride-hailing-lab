@@ -1,0 +1,14 @@
+base_idr: 5000
+per_km_idr: 2500
+per_minute_idr: 250
+minimum_idr: 10000
+quote_ttl_seconds: 60
+cell_size_meters: 1000
+sample_seconds: 5
+window_seconds: 60
+target_ratio: 1
+gain: 0.5
+alpha: 0.25
+max_surge_bps: 25000
+spike_orders_per_minute: 60
+spike_duration_seconds: 30
