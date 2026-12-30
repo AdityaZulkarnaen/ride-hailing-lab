@@ -34,6 +34,10 @@ type checkpoint struct {
 	SpikeGenerated int
 }
 
+type paymentRequest struct {
+	OrderID string `json:"order_id"`
+}
+
 type Engine struct {
 	App    *platform.App
 	URL    string
@@ -57,6 +61,9 @@ func (e *Engine) request(ctx context.Context, method, path string, body, dest an
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Run-Id", e.runID)
+	if payment, ok := body.(paymentRequest); ok {
+		req.Header.Set("Idempotency-Key", "sim:"+payment.OrderID+":1")
+	}
 	res, err := e.Client.Do(req)
 	if err != nil {
 		return err
@@ -171,6 +178,17 @@ func (e *Engine) Step(ctx context.Context) error {
 		if err := e.restore(ctx, s); err != nil {
 			e.runID = ""
 			return err
+		}
+	}
+	// Recover missed payments on restart. Do not stop driver motion on a payment error.
+	var pending []string
+	if err := e.request(ctx, "GET", "/payments/pending", nil, &pending); err != nil {
+		slog.Warn("load pending payments", "error", err)
+	} else {
+		for _, id := range pending {
+			if err := e.request(ctx, "POST", "/payments", paymentRequest{id}, nil); err != nil {
+				slog.Warn("simulate payment", "order", id, "error", err)
+			}
 		}
 	}
 	var orders []order.Order

@@ -113,6 +113,7 @@ func (s Store) Transition(ctx context.Context, id string, next Status, driverID 
 		}
 		return scan(tx.QueryRow(ctx, `UPDATE orders SET status=$2,version=version+1,
  picked_up_at=CASE WHEN $2='PICKED_UP' THEN clock_timestamp() ELSE picked_up_at END,
+ auto_payment=($2='COMPLETED'),
  completed_at=CASE WHEN $2='COMPLETED' THEN clock_timestamp() ELSE completed_at END,
  cancelled_at=CASE WHEN $2='CANCELLED' THEN clock_timestamp() ELSE cancelled_at END
  WHERE id=$1 AND status=$3 RETURNING `+columns, id, next, o.Status))

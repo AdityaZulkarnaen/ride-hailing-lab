@@ -31,6 +31,7 @@ type Matching struct {
 }
 
 type Config struct {
+	Events     Events
 	Pricing    Pricing
 	Simulation Simulation
 	App        App
@@ -39,7 +40,7 @@ type Config struct {
 
 func Load(dir string) (Config, error) {
 	var c Config
-	for name, target := range map[string]any{"pricing.yaml": &c.Pricing, "app.yaml": &c.App, "matching.yaml": &c.Matching, "simulation.yaml": &c.Simulation} {
+	for name, target := range map[string]any{"events.yaml": &c.Events, "pricing.yaml": &c.Pricing, "app.yaml": &c.App, "matching.yaml": &c.Matching, "simulation.yaml": &c.Simulation} {
 		f, err := os.Open(filepath.Join(dir, name))
 		if err != nil {
 			return c, err
@@ -57,6 +58,9 @@ func Load(dir string) (Config, error) {
 
 func (c Config) validate() error {
 	a, m := c.App, c.Matching
+	if !c.Events.valid() {
+		return fmt.Errorf("invalid settings in events.yaml")
+	}
 	if !c.Pricing.valid() {
 		return fmt.Errorf("invalid pricing settings in pricing.yaml")
 	}

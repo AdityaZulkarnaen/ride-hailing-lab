@@ -1,0 +1,10 @@
+broker_timeout: 4s
+batch_size: 25
+poll_interval: 500ms
+max_backoff: 15s
+invalid_retries: 2
+orders_topic: ride.orders.v1
+payments_topic: ride.payments.v1
+consumer_group: ride-notifications-v1
+# success, fail_first or fail
+payment_scenario: success

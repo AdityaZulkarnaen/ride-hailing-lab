@@ -56,7 +56,7 @@ func (d *dashboard) serve(w http.ResponseWriter, r *http.Request) {
 			reply(w, 0, nil, err)
 			return
 		}
-		if run.State != "RUNNING" && !strings.HasSuffix(r.URL.Path, "/cancel") {
+		if run.State != "RUNNING" && r.URL.Path != "/payments" && !strings.HasSuffix(r.URL.Path, "/cancel") {
 			problem(w, 409, "NOT_RUNNING")
 			return
 		}
