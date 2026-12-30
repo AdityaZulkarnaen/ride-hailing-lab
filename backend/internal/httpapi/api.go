@@ -36,6 +36,8 @@ func business(app *platform.App) http.Handler {
 	mux.HandleFunc("PUT /drivers/{id}/location", a.location)
 	mux.HandleFunc("POST /orders", a.createOrder)
 	mux.HandleFunc("POST /payments", a.pay)
+	mux.HandleFunc("GET /orders/{id}/notifications", a.notifications)
+	mux.HandleFunc("GET /events/status", a.eventStatus)
 	mux.HandleFunc("GET /payments/pending", a.pendingPayments)
 	mux.HandleFunc("GET /orders/{id}/payment", a.latestPayment)
 	mux.HandleFunc("GET /orders", a.listOrders)

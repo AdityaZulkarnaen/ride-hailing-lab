@@ -101,16 +101,17 @@ func (d *dashboard) control(w http.ResponseWriter, r *http.Request) {
 }
 
 type snapshot struct {
-	Zones         []platform.Zone `json:"surge_cells"`
-	PricingReady  bool            `json:"pricing_ready"`
-	SpikeRate     int             `json:"spike_orders_per_minute"`
-	SpikeDuration int             `json:"spike_duration_seconds"`
-	RunID         string          `json:"run_id"`
-	Seq           int64           `json:"seq"`
-	Time          time.Time       `json:"server_time"`
-	Simulation    session.Run     `json:"simulation"`
-	Drivers       []driver.View   `json:"drivers"`
-	Orders        []order.Order   `json:"orders"`
+	NotificationCount int64           `json:"notification_count"`
+	Zones             []platform.Zone `json:"surge_cells"`
+	PricingReady      bool            `json:"pricing_ready"`
+	SpikeRate         int             `json:"spike_orders_per_minute"`
+	SpikeDuration     int             `json:"spike_duration_seconds"`
+	RunID             string          `json:"run_id"`
+	Seq               int64           `json:"seq"`
+	Time              time.Time       `json:"server_time"`
+	Simulation        session.Run     `json:"simulation"`
+	Drivers           []driver.View   `json:"drivers"`
+	Orders            []order.Order   `json:"orders"`
 }
 
 type feed struct {
@@ -142,6 +143,10 @@ func (d *dashboard) read(ctx context.Context) (snapshot, error) {
 	if err != nil {
 		return snapshot{}, err
 	}
+	var notifications int64
+	if err := app.Orders.DB.QueryRow(ctx, "SELECT count(*) FROM notifications WHERE run_id=$1", run.ID).Scan(&notifications); err != nil {
+		return snapshot{}, err
+	}
 	window, windowErr := app.Window(ctx)
 	zones := []platform.Zone{}
 	if windowErr == nil {
@@ -152,7 +157,13 @@ func (d *dashboard) read(ctx context.Context) (snapshot, error) {
 		}
 	}
 	p := app.Config.Pricing
-	f.value = snapshot{Zones: zones, PricingReady: windowErr == nil, SpikeRate: p.SpikeRate, SpikeDuration: p.SpikeDuration, RunID: run.ID, Seq: f.value.Seq + 1, Time: time.Now().UTC(), Simulation: run, Drivers: drivers, Orders: orders}
+	f.value = snapshot{
+		NotificationCount: notifications,
+		Zones:             zones, PricingReady: windowErr == nil,
+		SpikeRate: p.SpikeRate, SpikeDuration: p.SpikeDuration,
+		RunID: run.ID, Seq: f.value.Seq + 1, Time: time.Now().UTC(),
+		Simulation: run, Drivers: drivers, Orders: orders,
+	}
 	f.expires = time.Now().Add(d.app.Config.Simulation.StreamInterval)
 	return f.value, nil
 }

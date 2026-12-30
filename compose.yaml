@@ -8,6 +8,7 @@ x-env: &env
   PGSSLMODE: disable
   REDIS_ADDR: redis:6379
   CONFIG_DIR: /configs
+  KAFKA_ADDR: kafka:9092
 
 x-ready: &ready
   postgres:
@@ -26,6 +27,37 @@ x-backend: &backend
     - ./configs:/configs:ro
 
 services:
+  kafka-init:
+    image: redis:7.4-alpine
+    user: "0:0"
+    entrypoint: ["chown", "1000:1000", "/data"]
+    volumes:
+      - kafka-data:/data
+  kafka:
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    image: apache/kafka-native:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 24
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    volumes:
+      - kafka-data:/var/lib/kafka/data
   osrm:
     profiles: [routing]
     image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1}
@@ -65,7 +97,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ride -d ride"]
+      # The temporary initialization server only accepts Unix sockets.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ride -d ride"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -90,6 +123,7 @@ services:
     command: ["go", "test", "-tags=integration", "-count=1", "./..."]
 
 volumes:
+  kafka-data:
   pgdata:
   modules:
   builds:
