@@ -52,7 +52,9 @@ Migrasi mengarsipkan sesi aktif, membuat sesi READY dan menandai order lama seba
 
 Perhatikan bahwa [aturan NOT VALID pada PostgreSQL](https://www.postgresql.org/docs/17/sql-altertable.html) tetap memeriksa update terhadap baris lama. Karena itu, selesaikan penandaan data lama sebelum memasang constraint tersebut.
 
-**Tahap 4.** Tambahkan processed_events dengan primary key `(consumer_name, event_id)`, notifications dengan kunci unik `(event_id, recipient_id)`, dan payments dengan id, run_id, order_id, amount_idr, status, idempotency_key unik, request_fingerprint, response_status, response_body, created_at. Batasi satu SUCCEEDED per order dengan partial unique index. Upaya FAILED tetap tercatat.
+**Tahap 4.** [Migrasi 004](../backend/migrations/004_payments.sql) menandai penyelesaian baru dengan `orders.auto_payment`. Tabel payments menyimpan nominal BIGINT, status, kunci idempotensi unik global, fingerprint, status HTTP dan body asli dalam BYTEA. Index parsial payments_one_success membatasi satu SUCCEEDED per order. Upaya FAILED tetap tercatat.
+
+[Migrasi 005](../backend/migrations/005_notifications.sql) mengindeks versi outbox yang belum terbit. Kunci processed_events adalah `(consumer_name, event_id)` dan kunci notifications adalah `(event_id, recipient_id)`. Riwayat dicari per sesi dan order. Tabel quarantined_events menyimpan byte pesan dan alasan kegagalan per topik, partisi dan offset.
 
 ## Transaksi yang tidak boleh dipisah
 

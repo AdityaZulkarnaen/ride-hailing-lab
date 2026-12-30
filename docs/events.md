@@ -50,6 +50,10 @@ ID dan versi agregat pembayaran merujuk ke upaya payment. Jenis dan schema_versi
 
 ## Pengiriman minimal sekali
 
+[Konfigurasi](../configs/events.yaml) memakai satu broker KRaft lokal, satu partisi per topik dan satu replika. Worker menunggu leader sebelum menerbitkan pesan. Retensi log Kafka di Compose adalah 24 jam. Publisher membaca maksimal 25 agregat tiap putaran, menunggu 500 ms di antara putaran dan membatasi waktu kirim per pesan hingga 4 detik. Setelah kegagalan, jeda per event berlipat dari 500 ms sampai 15 detik. PostgreSQL tidak menahan lock selama I/O Kafka.
+
+Consumer `ride-notifications-v1` memproses satu pesan setiap kali. Untuk pesan dengan format, topik atau kunci tidak valid, worker mengulang pemeriksaan dua kali lalu menyimpan byte asli di `quarantined_events`. Kegagalan database atau commit offset membuat consumer menunggu dan mengulang langkah yang sama. Gangguan consumer yang melebihi retensi Kafka berisiko kehilangan notifikasi dan membutuhkan replay dari outbox tersimpan.
+
 - Mulai dengan satu publisher. Baca per kelompok kecil. Dahulukan versi terendah yang belum terkirim untuk tiap agregat. Kegagalan satu order tidak boleh memblokir order lain.
 - Tandai published_at hanya setelah broker mengakui. Jika proses mati setelah publish, event yang sama bisa terkirim lagi dengan ID semula. Gunakan backoff terbatas dan ukur usia event tertua, jumlah tertunda serta retry.
 - Consumer memasukkan pasangan consumer_name dan event_id dengan penanganan konflik. Jika baru, tulis notifikasi di transaksi yang sama. Jika duplikat, lewati efek. Commit offset setelah transaksi berhasil. Hindari melompati offset yang belum selesai.
@@ -60,9 +64,15 @@ ID dan versi agregat pembayaran merujuk ke upaya payment. Jenis dan schema_versi
 
 Setelah COMPLETED, simulator meminta pembayaran lewat `POST /payments` dengan `Idempotency-Key` stabil untuk satu upaya, misalnya turunan ID order dan nomor upaya. Nominal diambil dari fare_idr yang terkunci. Jangan mengirim data kartu. Hasil simulasi diatur lewat konfigurasi skenario.
 
-1. Validasi kunci dan bentuk request. Bentuk fingerprint dari operasi dan order_id yang sudah dinormalisasi. Cek kunci tersimpan lebih awal agar replay memperoleh respons asli.
+1. Validasi kunci dan bentuk request. Bentuk fingerprint dari operasi, run_id dan order_id yang sudah dinormalisasi. Cek kunci tersimpan lebih awal agar replay memperoleh respons asli.
 2. Di dalam transaksi kunci order, periksa ulang kunci, status dan harga. Hanya order COMPLETED bertarif yang dapat dibayar. Tolak upaya baru jika sebelumnya sudah sukses.
 3. Simpan kunci unik, fingerprint, hasil SUCCEEDED atau FAILED, status serta body HTTP dan satu event. Jika insert kunci bertabrakan, rollback dan baca hasil pemenang. Kunci sama dengan fingerprint berbeda menghasilkan 409.
 4. Balas setelah commit. Retry dengan kunci sama termasuk hasil FAILED mengembalikan hasil awal. Upaya baru sesudah FAILED memakai kunci baru. Gangguan sebelum commit tidak menyimpan hasil palsu. Index unik untuk sukses per order melindungi dari dua kunci berbeda.
 
 Pembayaran hanya dijalankan melalui endpoint. Consumer order.completed menangani notifikasi, sehingga replay event tidak memulai penagihan kedua.
+
+## Pemulihan pembayaran
+
+Setiap tick aktif, simulator mengambil `GET /payments/pending` dan memakai `sim:<order_id>:1`. Hanya penyelesaian baru setelah migrasi 004 yang masuk antrean. Jika worker berhenti di antara penyelesaian dan pembayaran, tick berikutnya pada sesi tersebut melanjutkannya. Reset mengarsipkan sesi dan menghentikan upaya otomatis untuk sesi itu.
+
+`success` selalu berhasil, `fail_first` menggagalkan upaya pertama per order, sedangkan `fail` selalu gagal. Setelah FAILED, tombol **Retry payment** mengirim `retry:<payment_id_yang_gagal>`. Dua tab yang memulai ulang dari hasil yang sama memakai kunci yang sama.

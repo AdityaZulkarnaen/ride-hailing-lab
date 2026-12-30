@@ -2,7 +2,7 @@
 
 [Daftar keputusan](../architecture.md) · [Rancangan terkait](../events.md)
 
-**Status** — Diterima sebagai rancangan Tahap 0. Verifikasi implementasi mengikuti [build plan](../../BUILDPLAN.md).
+**Status** — Diterapkan dan [diuji pada Tahap 4](../reports/tahap-4.md).
 
 ## Konteks
 
@@ -22,4 +22,4 @@ Ada latensi polling, kebutuhan retensi dan kemungkinan duplikasi transport. Efek
 
 ## Verifikasi dan kondisi peninjauan
 
-Matikan publisher dan consumer di kedua sisi acknowledgement. Tinjau CDC atau pembagian publisher jika backlog terus bertambah ketika broker sehat.
+TestKafkaReplay menghentikan publikasi setelah ack dan menutup reader sebelum commit offset. Keduanya menghasilkan replay dengan satu efek tersimpan. Tinjau CDC atau pembagian publisher jika backlog terus bertambah ketika broker sehat.

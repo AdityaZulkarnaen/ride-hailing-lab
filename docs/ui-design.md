@@ -12,6 +12,7 @@
 4. SSE mengganti marker menurut ID dari snapshot terkini. Browser menandai koneksi terputus dan memblokir pemesanan sampai data segar diterima. Worker menghitung posisi di sepanjang jalan. Semua label, bantuan, status, pesan kesalahan dan nama aksesibilitas memakai bahasa Inggris. Nama jalan dari tile mengikuti OpenStreetMap.
 5. Panel **Fare breakdown** menampilkan komponen IDR. Total dan sisa waktu tetap terlihat di atas **Book ride**. Ketika habis, klik **Refresh fare** lalu tinjau ulang harga.
 6. Pilih jemput, buka **Simulation controls**, lalu tekan **Trigger demand spike**. Peta menampilkan sel berwarna kuning atau merah beserta pengali. Tarif quote yang sudah dikunci tetap sama.
+7. Setelah perjalanan selesai, **Simulated payment** menampilkan hasil yang dibaca langsung dari API. Jika gagal, **Retry payment** mengirim upaya baru. **Trip updates** menampilkan notifikasi dalam waktu Jakarta dan dapat dibuka selama perjalanan. Riwayat bisa terlambat saat Kafka bermasalah. Membuka order lain atau memilih **New trip** menutup rincian sebelumnya.
 
 ## Peta dasar dan atribusi
 

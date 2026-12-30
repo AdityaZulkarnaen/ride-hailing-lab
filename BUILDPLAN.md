@@ -59,12 +59,14 @@
 
 **Prasyarat** Outbox sejak Tahap 1 dan tarif terkunci sejak Tahap 3.
 
-- [ ] Tambahkan Kafka mode KRaft ke Compose, topik berversi, publisher, retry, pemantauan backlog dan jalur penanganan pesan gagal.
-- [ ] Simpan deduplikasi dan notifikasi secara atomik. Uji replay setelah restart termasuk event lama.
-- [ ] Tambahkan endpoint payment simulasi, penyimpanan Idempotency-Key, hasil tetap, validasi nominal dari order dan event hasil pembayaran.
-- [ ] Uji pemadaman broker, duplikasi dan kegagalan di antara commit dan acknowledgement. Jalankan regresi, perbarui README dan laporan.
+- [x] Tambahkan Kafka mode KRaft ke Compose, topik berversi, publisher, retry, pemantauan backlog dan jalur penanganan pesan gagal.
+- [x] Simpan deduplikasi dan notifikasi secara atomik. Uji replay setelah restart termasuk event lama.
+- [x] Tambahkan endpoint payment simulasi, penyimpanan Idempotency-Key, hasil tetap, validasi nominal dari order dan event hasil pembayaran.
+- [x] Uji pemadaman broker, duplikasi dan kegagalan di antara commit dan acknowledgement. Jalankan regresi, perbarui README dan laporan.
 
 **Lulus AC-09, AC-10** bila antrean terkirim setelah pemulihan, notifikasi unik dan retry pembayaran tidak menggandakan efek.
+
+[Hasil pemeriksaan Tahap 4](docs/reports/tahap-4.md) mencakup pemulihan broker, replay, pembayaran bersamaan dan pengujian browser.
 
 ## Tahap 5 · Percobaan terukur
 

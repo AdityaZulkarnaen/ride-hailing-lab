@@ -2,11 +2,11 @@
 
 [Arsitektur](architecture.md) · [Status](state-machine.md) · [Harga](pricing.md) · [Event](events.md)
 
-Endpoint Tahap 1 sampai 3 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
+Endpoint Tahap 1 sampai 4 tersedia di `http://127.0.0.1:18080` pada konfigurasi bawaan. Endpoint tahap selanjutnya masih berupa rancangan. Semua contoh sintetis. JSON menggunakan snake_case, UUID untuk ID, waktu RFC 3339 UTC, meter, detik dan rupiah bulat. Lihat [contoh HTTP PowerShell](../scripts/smoke.ps1) untuk urutan lengkap.
 
 ## Konvensi
 
-Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, titik di luar area dan pickup yang sama dengan tujuan. Sejak Tahap 2 baca `GET /simulation` untuk memperoleh run_id. Sertakan `X-Run-Id` pada penulisan terkait sesi, termasuk reset. Server menolak sesi lama dengan 409. Header tidak diperlukan untuk `POST /routes` yang hanya membaca. Saat READY atau PAUSED, hanya kontrol dan pembatalan sah yang boleh mengubah data. Pembacaan dashboard memakai sesi aktif.
+Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, titik di luar area dan pickup yang sama dengan tujuan. Sejak Tahap 2 baca `GET /simulation` untuk memperoleh run_id. Sertakan `X-Run-Id` pada penulisan terkait sesi, termasuk reset. Server menolak sesi lama dengan 409. Header tidak diperlukan untuk `POST /routes` yang hanya membaca. Saat READY atau PAUSED, hanya kontrol, pembayaran order yang sudah selesai dan pembatalan sah yang boleh mengubah data. Pembacaan dashboard memakai sesi aktif.
 
 ## Endpoint per tahap
 
@@ -34,6 +34,9 @@ Koordinat berupa `{"lat":-6.1754,"lon":106.8272}`. Tolak nilai tak berhingga, ti
 | 3 | GET /surge | 200 daftar cell_id, polygon, surge_bps, sampled_at |
 | 3 | POST /simulation/spikes | cell_id, extra_orders_per_minute, duration_seconds → 202 jadwal lonjakan |
 | 4 | POST /payments | Header Idempotency-Key dan order_id → 201 hasil upaya, replay mengembalikan status dan body semula |
+| 4 | GET /payments/pending | 200 array ID order yang menunggu upaya otomatis dalam sesi aktif, maksimal batch_size |
+| 4 | GET /orders/{id}/payment | 200 upaya terbaru atau `null` jika belum ada |
+| 4 | GET /events/status | 200 statistik outbox dan karantina lintas sesi |
 | 4 | GET /orders/{id}/notifications | 200 daftar notifikasi untuk order tersebut |
 
 Matching adalah operasi worker. Klien tidak boleh menentukan driver saat membuat order. Kontrol start, pause dan reset mengembalikan representasi simulasi terbaru. Gunakan 409 untuk kontrol yang tidak sesuai state.
@@ -97,6 +100,18 @@ Saat routing gagal, objek route menyertakan alasan dan garis dua titik. Order de
 }
 ```
 
+## Pembayaran dan notifikasi
+
+Kirim `POST /payments` dengan `X-Run-Id`, satu `Idempotency-Key` berisi 1–200 byte setelah spasi tepi dihapus dan body `{"order_id":"a0316243-7fa3-471d-ab20-5bdafb50c834"}`. API mengambil nominal dari order. Contoh respons HTTP 201 untuk upaya tersimpan berikut juga merupakan bentuk data GET pembayaran terakhir.
+
+```json
+{"payment_id":"f45229ee-142a-4eb7-a6a0-f6e4b1830ae7","order_id":"a0316243-7fa3-471d-ab20-5bdafb50c834","amount_idr":16284,"status":"SUCCEEDED","created_at":"2026-12-30T15:39:30Z"}
+```
+
+`GET /orders/{id}/notifications` mengembalikan array berurutan menurut waktu kejadian. Setiap elemen memiliki `event_id`, `event_type`, `occurred_at` dan `version_gap`. Nilai true menandakan versi sebelumnya belum tercatat saat pesan diterima. Riwayat bisa terlambat dibanding hasil pembayaran. Order dari sesi lama menghasilkan 404.
+
+`GET /events/status` memuat `pending`, `oldest_seconds`, `retries` kumulatif untuk pengiriman outbox dan `quarantined`. Pending nol masih memungkinkan consumer tertinggal.
+
 ## Kegagalan yang dapat ditangani
 
 ```json
@@ -109,7 +124,7 @@ Saat routing gagal, objek route menyertakan alasan dan garis dua titik. Order de
 | 404 | NOT_FOUND | Segarkan data terkait |
 | 409 | INVALID_TRANSITION, RUN_CHANGED, NOT_RUNNING, LOCATION_OUTDATED | Ambil keadaan terbaru, jangan ulangi buta |
 | 409 | QUOTE_USED, QUOTE_EXPIRED | Tampilkan order sebelumnya atau minta quote baru |
-| 409 | IDEMPOTENCY_CONFLICT, ALREADY_PAID | Periksa input dan hasil yang tersimpan |
+| 409 | IDEMPOTENCY_CONFLICT, ALREADY_PAID, NOT_PAYABLE | Periksa input dan hasil yang tersimpan |
 | 422 | OUTSIDE_AREA, INVALID_COORDINATES | Perbaiki pilihan titik |
 | 409 | SPIKE_ACTIVE | Tunggu lonjakan sebelumnya selesai |
 | 503 | SURGE_UNAVAILABLE | Tunggu pricing_ready sebelum meminta quote baru |
@@ -128,6 +143,8 @@ Pembayaran FAILED adalah hasil bisnis yang sudah tersimpan. Gangguan 503 dapat d
 Respons 202 menyertakan start_tick dan end_tick eksklusif. Satu sesi dapat memiliki satu lonjakan aktif sekaligus. Gunakan nilai positif dalam batas konfigurasi yang menghasilkan setidaknya satu order.
 
 ## Sinkronisasi dashboard
+
+Sejak Tahap 4, `notification_count` menghitung notifikasi di sesi aktif. Jika jumlah berubah, UI meminta ulang riwayat order yang sedang dibuka.
 
 Sejak Tahap 3, snapshot juga memuat `pricing_ready`, `surge_cells` untuk sel di atas 1×, `spike_orders_per_minute` dan `spike_duration_seconds`. Objek simulation dapat menyertakan jadwal spike. Pemesanan memakai harga dari respons quote, bukan pengali terbaru di snapshot.
 
