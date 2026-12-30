@@ -26,14 +26,14 @@ type ranked struct {
 	eta routing.Estimate
 }
 
-func (m Matcher) Match(ctx context.Context, o order.Order) error {
+func (m Matcher) candidates(ctx context.Context, o order.Order) ([]driver.Candidate, error) {
 	ids, err := m.Drivers.Nearby(ctx, o.Pickup, m.Config.Radius)
 	if err != nil || len(ids) == 0 {
-		return err
+		return nil, err
 	}
 	views, err := m.Drivers.List(ctx, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// Positions may change between GEOSEARCH and the metadata read.
 	// Recheck the radius and rank the fresh positions before applying the limit.
@@ -53,9 +53,21 @@ func (m Matcher) Match(ctx context.Context, o order.Order) error {
 		}
 		return candidates[i].Distance < candidates[j].Distance
 	})
+	return candidates, nil
+}
+
+func (m Matcher) Match(ctx context.Context, o order.Order) error {
+	candidates, err := m.candidates(ctx, o)
+	if err != nil {
+		return err
+	}
 	for len(candidates) > 0 {
 		n := min(m.Config.Limit, len(candidates))
-		done, err := m.try(ctx, o, candidates[:n])
+		group, err := m.estimate(ctx, o, candidates[:n])
+		if err != nil {
+			return err
+		}
+		done, err := m.try(ctx, o, group)
 		if err != nil || done {
 			return err
 		}
@@ -64,17 +76,17 @@ func (m Matcher) Match(ctx context.Context, o order.Order) error {
 	return nil
 }
 
-func (m Matcher) try(ctx context.Context, o order.Order, group []driver.Candidate) (bool, error) {
+func (m Matcher) estimate(ctx context.Context, o order.Order, group []driver.Candidate) ([]ranked, error) {
 	points := make([]routing.Point, len(group))
 	for i, c := range group {
 		points[i] = c.Point
 	}
 	estimates, err := m.Estimator.PickupETAs(ctx, points, o.Pickup)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if len(estimates) != len(group) {
-		return false, errors.New("incomplete ETA results")
+		return nil, errors.New("incomplete ETA results")
 	}
 	rankedDrivers := make([]ranked, 0, len(group))
 	for i, c := range group {
@@ -82,6 +94,24 @@ func (m Matcher) try(ctx context.Context, o order.Order, group []driver.Candidat
 			rankedDrivers = append(rankedDrivers, ranked{c, estimates[i]})
 		}
 	}
+	return rankedDrivers, nil
+}
+
+// Re-read the location after routing, then use the same SQL transaction for both strategies.
+func (m Matcher) claim(ctx context.Context, orderID string, c ranked) error {
+	positions, err := m.Drivers.Read(ctx, []string{c.ID})
+	if err != nil {
+		return err
+	}
+	latest, ok := positions[c.ID]
+	if !ok || latest.Point != c.Point {
+		return order.ErrUnavailable
+	}
+	_, err = m.Orders.Claim(ctx, orderID, c.ID, latest.ObservedAt, c.eta)
+	return err
+}
+
+func (m Matcher) try(ctx context.Context, o order.Order, rankedDrivers []ranked) (bool, error) {
 	sort.Slice(rankedDrivers, func(i, j int) bool {
 		a, b := rankedDrivers[i], rankedDrivers[j]
 		if a.eta.DurationSeconds != b.eta.DurationSeconds {
@@ -93,19 +123,7 @@ func (m Matcher) try(ctx context.Context, o order.Order, group []driver.Candidat
 		return a.ID < b.ID
 	})
 	for _, c := range rankedDrivers {
-		positions, err := m.Drivers.Read(ctx, []string{c.ID})
-		if err != nil {
-			return false, err
-		}
-		latest, ok := positions[c.ID]
-		if !ok {
-			continue
-		}
-		// A moved candidate must be ranked again on the next poll.
-		if latest.Point != c.Point {
-			continue
-		}
-		_, err = m.Orders.Claim(ctx, o.ID, c.ID, latest.ObservedAt, c.eta)
+		err := m.claim(ctx, o.ID, c)
 		switch {
 		case errors.Is(err, order.ErrUnavailable):
 			continue
@@ -128,12 +146,18 @@ func (m Matcher) Sweep(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		for _, o := range page {
-			matchCtx, cancel := context.WithTimeout(ctx, m.Timeout)
-			err = m.Match(matchCtx, o)
-			cancel()
-			if err != nil {
+		if m.Config.Strategy == "batched" {
+			if err := m.batch(ctx, page); err != nil {
 				return err
+			}
+		} else {
+			for _, o := range page {
+				matchCtx, cancel := context.WithTimeout(ctx, m.Timeout)
+				err = m.Match(matchCtx, o)
+				cancel()
+				if err != nil {
+					return err
+				}
 			}
 		}
 		if len(page) < m.Config.PageSize {
@@ -144,6 +168,10 @@ func (m Matcher) Sweep(ctx context.Context) error {
 }
 
 func (m Matcher) Run(ctx context.Context, report func(error)) {
+	interval := m.Config.Poll
+	if m.Config.Strategy == "batched" {
+		interval = m.Config.BatchWindow
+	}
 	for ctx.Err() == nil {
 		run, err := session.Current(ctx, m.Orders.DB)
 		if err == nil && run.State == "RUNNING" {
@@ -157,7 +185,7 @@ func (m Matcher) Run(ctx context.Context, report func(error)) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(m.Config.Poll):
+		case <-time.After(interval):
 		}
 	}
 }

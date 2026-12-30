@@ -21,6 +21,8 @@ type App struct {
 }
 
 type Matching struct {
+	Strategy    string        `yaml:"strategy"`
+	BatchWindow time.Duration `yaml:"batch_window"`
 	Radius      float64       `yaml:"radius_meters"`
 	Limit       int           `yaml:"candidate_limit"`
 	MaxAge      time.Duration `yaml:"max_location_age"`
@@ -72,6 +74,9 @@ func (c Config) validate() error {
 	}
 	if !(a.West >= -180 && a.West < a.East && a.East <= 180 && a.South >= -85 && a.South < a.North && a.North <= 85) {
 		return fmt.Errorf("invalid area in app.yaml")
+	}
+	if (m.Strategy != "greedy" && m.Strategy != "batched") || m.BatchWindow <= 0 {
+		return fmt.Errorf("matching requires strategy greedy or batched and a positive batch_window")
 	}
 	if m.MaxAge <= 0 || m.MaxAge > 30*time.Second {
 		return fmt.Errorf("max_location_age must be in (0s, 30s]")

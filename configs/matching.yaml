@@ -1,3 +1,5 @@
+strategy: greedy
+batch_window: 1s
 radius_meters: 3000
 candidate_limit: 10
 max_location_age: 30s

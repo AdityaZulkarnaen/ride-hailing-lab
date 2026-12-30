@@ -39,7 +39,7 @@ func together(t *testing.T, n int, fn func(int) error) {
 }
 
 func TestHundredOrders(t *testing.T) {
-	for _, mode := range []string{"concurrent_claims", "polling_worker"} {
+	for _, mode := range []string{"concurrent_claims", "polling_worker", "batched_worker"} {
 		t.Run(mode, func(t *testing.T) {
 			f := setup(t)
 			ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
@@ -70,7 +70,11 @@ func TestHundredOrders(t *testing.T) {
 			m := f.Matcher()
 			passes := make(chan error, 1)
 			done := make(chan struct{})
-			if mode == "polling_worker" {
+			m.Config.Strategy = "greedy"
+			if mode == "batched_worker" {
+				m.Config.Strategy = "batched"
+			}
+			if mode == "polling_worker" || mode == "batched_worker" {
 				go func() {
 					defer close(done)
 					m.Run(ctx, func(err error) {
