@@ -390,9 +390,6 @@ footer {
 .leaflet-marker-icon.map-pin {
   filter: drop-shadow(0 2px 3px rgb(25 44 40 / 0.25));
 }
-.leaflet-container:not(.leaflet-zoom-anim) .vehicle {
-  transition: transform 0.7s linear;
-}
 .leaflet-popup-content {
   font-size: 13px;
   line-height: 1.6;
@@ -831,8 +828,7 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  .leaflet-container .vehicle {
+  * {
     animation: none !important;
     transition: none !important;
   }

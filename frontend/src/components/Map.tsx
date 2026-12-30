@@ -14,6 +14,7 @@ import {
 } from "react-leaflet";
 import { useEffect, useState } from "react";
 import { Crosshair, Minus, Plus } from "lucide-react";
+import { DriverMarker } from "./DriverMarker";
 import {
   coords,
   multiplier,
@@ -208,10 +209,11 @@ export default function JakartaMap(props: Props) {
               ? "MATCHED"
               : "available";
         return (
-          <Marker
-            key={d.id}
+          <DriverMarker
+            key={frame.run_id + d.id}
             icon={vehicles[state]}
-            position={latlng(d.location)}
+            location={d.location}
+            running={frame.simulation.state === "RUNNING"}
             title={d.display_name}
             zIndexOffset={ride?.id === selected && selected ? 600 : 0}
           >
@@ -229,7 +231,7 @@ export default function JakartaMap(props: Props) {
                 </button>
               )}
             </Popup>
-          </Marker>
+          </DriverMarker>
         );
       })}
       {frame?.orders
