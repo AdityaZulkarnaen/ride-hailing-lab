@@ -105,6 +105,41 @@ func TestSessionControlsAndSimulator(t *testing.T) {
 	}
 }
 
+func TestStreamFollowsSnapshotExpiry(t *testing.T) {
+	f := setup(t)
+	interval := f.Config.Simulation.StreamInterval
+	ctx, cancel := context.WithTimeout(t.Context(), 5*interval)
+	defer cancel()
+	type frame struct {
+		Seq  int64     `json:"seq"`
+		Time time.Time `json:"server_time"`
+	}
+	// Join partway through another browser's cached snapshot. A ticker
+	// started on connection would delay the next position by another 60%.
+	var first frame
+	check(t, f.request(ctx, "GET", "/snapshot", nil, 200, &first))
+	time.Sleep(3 * interval / 5)
+	req, err := http.NewRequestWithContext(ctx, "GET", f.server.URL+"/events", nil)
+	check(t, err)
+	res, err := f.server.Client().Do(req)
+	check(t, err)
+	defer res.Body.Close()
+	scanner := bufio.NewScanner(res.Body)
+	for i := range 3 {
+		for scanner.Scan() && !strings.HasPrefix(scanner.Text(), "data: ") {
+		}
+		check(t, scanner.Err())
+		var got frame
+		check(t, json.Unmarshal([]byte(strings.TrimPrefix(scanner.Text(), "data: ")), &got))
+		delay := got.Time.Sub(first.Time)
+		t.Logf("frame %d after %s", got.Seq, delay)
+		want := time.Duration(i) * interval
+		if got.Seq != first.Seq+int64(i) || delay < want || delay >= want+interval/2 {
+			t.Fatalf("expected frame %d near %s, got %d at %s", first.Seq+int64(i), want, got.Seq, delay)
+		}
+	}
+}
+
 func TestReconnectGetsFreshSnapshot(t *testing.T) {
 	f := setup(t)
 	type frame struct {

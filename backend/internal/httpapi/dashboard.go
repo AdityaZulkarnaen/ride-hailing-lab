@@ -94,13 +94,14 @@ func (d *dashboard) control(w http.ResponseWriter, r *http.Request) {
 			d.handler = business(d.app.ForRun(run.ID))
 		}
 		d.feed.mu.Lock()
-		d.feed.expires = time.Time{}
+		d.feed.value.refreshAt = time.Time{}
 		d.feed.mu.Unlock()
 	}
 	reply(w, 200, run, err)
 }
 
 type snapshot struct {
+	refreshAt         time.Time
 	NotificationCount int64           `json:"notification_count"`
 	Zones             []platform.Zone `json:"surge_cells"`
 	PricingReady      bool            `json:"pricing_ready"`
@@ -115,9 +116,8 @@ type snapshot struct {
 }
 
 type feed struct {
-	mu      sync.Mutex
-	expires time.Time
-	value   snapshot
+	mu    sync.Mutex
+	value snapshot
 }
 
 func (d *dashboard) read(ctx context.Context) (snapshot, error) {
@@ -125,7 +125,7 @@ func (d *dashboard) read(ctx context.Context) (snapshot, error) {
 	f := &d.feed
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if time.Now().Before(f.expires) {
+	if time.Now().Before(f.value.refreshAt) {
 		return f.value, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, d.app.Config.App.RequestTimeout)
@@ -157,14 +157,15 @@ func (d *dashboard) read(ctx context.Context) (snapshot, error) {
 		}
 	}
 	p := app.Config.Pricing
+	now := time.Now()
 	f.value = snapshot{
+		refreshAt:         now.Add(d.app.Config.Simulation.StreamInterval),
 		NotificationCount: notifications,
 		Zones:             zones, PricingReady: windowErr == nil,
 		SpikeRate: p.SpikeRate, SpikeDuration: p.SpikeDuration,
-		RunID: run.ID, Seq: f.value.Seq + 1, Time: time.Now().UTC(),
+		RunID: run.ID, Seq: f.value.Seq + 1, Time: now.UTC(),
 		Simulation: run, Drivers: drivers, Orders: orders,
 	}
-	f.expires = time.Now().Add(d.app.Config.Simulation.StreamInterval)
 	return f.value, nil
 }
 
@@ -178,8 +179,6 @@ func (d *dashboard) stream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache, no-transform")
 	w.Header().Set("X-Accel-Buffering", "no")
 	controller := http.NewResponseController(w)
-	ticker := time.NewTicker(d.app.Config.Simulation.StreamInterval)
-	defer ticker.Stop()
 	var last snapshot
 	for {
 		data, err := d.read(r.Context())
@@ -208,7 +207,9 @@ func (d *dashboard) stream(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
-		case <-ticker.C:
+		// All clients wake when the shared frame expires. An independent
+		// ticker can wake just before expiry and skip a full position update.
+		case <-time.After(time.Until(data.refreshAt)):
 		}
 	}
 }
