@@ -18,7 +18,7 @@ Gunakan EventSource untuk menerima snapshot awal dan update bernomor. Gunakan HT
 
 ## Konsekuensi
 
-API berbagi satu snapshot per interval. Tiap update memuat daftar lengkap dan punya tenggat tulis. Ini memudahkan pemulihan tanpa menyimpan antrean per browser. Beban jaringan bertambah seiring jumlah driver, order dan klien. Snapshot membuat pemulihan sederhana, tetapi perubahan sementara selama offline dapat terlewat. Riwayat penting disimpan secara terpisah.
+API berbagi satu snapshot per interval. Semua koneksi menunggu waktu kedaluwarsa snapshot yang sama. Timer per koneksi sebelumnya bisa bangun terlalu dini, membaca snapshot lama dan melewatkan satu pembaruan. Tiap update memuat daftar lengkap dan punya tenggat tulis. Ini memudahkan pemulihan tanpa menyimpan antrean per browser. Beban jaringan bertambah seiring jumlah driver, order dan klien. Snapshot membuat pemulihan sederhana, tetapi perubahan sementara selama offline dapat terlewat. Riwayat penting disimpan secara terpisah.
 
 ## Verifikasi dan kondisi peninjauan
 

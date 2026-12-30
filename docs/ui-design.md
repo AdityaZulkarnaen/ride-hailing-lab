@@ -14,6 +14,12 @@
 6. Pilih jemput, buka **Simulation controls**, lalu tekan **Trigger demand spike**. Peta menampilkan sel berwarna kuning atau merah beserta pengali. Tarif quote yang sudah dikunci tetap sama.
 7. Setelah perjalanan selesai, **Simulated payment** menampilkan hasil yang dibaca langsung dari API. Jika gagal, **Retry payment** mengirim upaya baru. **Trip updates** menampilkan notifikasi dalam waktu Jakarta dan dapat dibuka selama perjalanan. Riwayat bisa terlambat saat Kafka bermasalah. Membuka order lain atau memilih **New trip** menutup rincian sebelumnya.
 
+## Pergerakan driver
+
+[DriverMarker](../frontend/src/components/DriverMarker.tsx) menggeser mobil dari koordinat yang sedang ditampilkan menuju observasi terbaru memakai requestAnimationFrame. Durasi mengikuti selisih observed_at dan gambar mobil memakai koreksi pecahan piksel. Marker tetap terikat ke koordinat geografis selama Leaflet memperbesar atau memperkecil peta. Animasi dilanjutkan setelah zoom selesai tanpa menambahkan waktu zoom ke waktu gerak.
+
+Tampilan tertinggal sekitar satu interval. Di tikungan, garis pendek antara dua sampel bisa memotong sebagian belokan. Backend tetap memakai geometri rute dan lokasi asli untuk simulasi serta matching. Saat jeda, preferensi reduced motion atau selisih observasi di atas tiga detik, marker langsung menampilkan posisi terakhir.
+
 ## Peta dasar dan atribusi
 
 Tampilkan tautan [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) secara permanen di peta termasuk layar kecil. Gunakan `https://tile.openstreetmap.org/{z}/{x}/{y}.png` untuk demo interaktif ringan. Ikuti [kebijakan tile OSM](https://operations.osmfoundation.org/policies/tiles/) dengan cache browser normal dan Referer yang valid. Hindari prefetch massal, unduhan offline dan tes beban ke penyedia publik. Uji otomatis memakai tile lokal sintetis. Dataset routing OSRM diunduh secara terpisah.
