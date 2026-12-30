@@ -583,6 +583,24 @@ footer {
   margin-top: 18px;
   color: var(--teal);
 }
+.trip-updates {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.trip-updates summary {
+  width: fit-content;
+  padding: 9px 0;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--teal);
+}
+.trip-updates li {
+  padding: 5px 0;
+}
+.trip-updates time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .ride-status p {
   margin-top: 6px;
 }

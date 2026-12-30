@@ -62,6 +62,7 @@ export type Simulation = Options & {
   spike?: { cell_id: string; end_tick: number };
 };
 export type Frame = {
+  notification_count: number;
   surge_cells: Zone[];
   pricing_ready: boolean;
   spike_orders_per_minute: number;
@@ -101,12 +102,19 @@ export async function request<T>(
   id?: string,
   body?: unknown,
   signal?: AbortSignal,
+  paymentKey?: string,
 ): Promise<T> {
   const res = await fetch("/api" + path, {
     method: id ? "POST" : "GET",
     signal,
     cache: "no-store",
-    headers: id ? { "Content-Type": "application/json", "X-Run-Id": id } : {},
+    headers: id
+      ? {
+          "Content-Type": "application/json",
+          "X-Run-Id": id,
+          ...(paymentKey && { "Idempotency-Key": paymentKey }),
+        }
+      : {},
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
@@ -117,6 +125,9 @@ export async function request<T>(
       return request<T>("/orders/" + error.order_id);
     }
     const messages: Record<string, string> = {
+      ALREADY_PAID: "This trip has already been paid for.",
+      NOT_PAYABLE: "This trip is not ready for payment.",
+      IDEMPOTENCY_CONFLICT: "This payment key belongs to another trip.",
       QUOTE_EXPIRED: "This fare expired. Refresh it before booking.",
       SURGE_UNAVAILABLE: "Pricing is temporarily unavailable. Try again.",
       SPIKE_ACTIVE: "A demand spike is already running.",

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { FareDetails, useCountdown } from "../components/Fare";
+import { TripUpdates } from "../components/TripUpdates";
 import { Controls } from "../components/Controls";
 import {
   coords,
@@ -145,8 +146,11 @@ export default function Home() {
     setError("");
     setShowList(false);
   }
+  const previousRun = useRef(id);
   useEffect(() => {
-    clear();
+    // Keep locations selected while waiting for the first SSE snapshot.
+    if (previousRun.current && previousRun.current !== id) clear();
+    previousRun.current = id;
   }, [id]);
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -419,7 +423,9 @@ export default function Home() {
             </div>
             <p className="intro">
               {current
-                ? "Follow your ride on the map."
+                ? terminal
+                  ? "Review your trip details."
+                  : "Follow your ride on the map."
                 : "Select points on the map or use a shortcut."}
             </p>
             <div className="stops">
@@ -503,6 +509,14 @@ export default function Home() {
                   </p>
                 )}
               </div>
+            )}
+            {current && frame && (
+              <TripUpdates
+                key={current.id}
+                ride={current}
+                frame={frame}
+                online={online}
+              />
             )}
             {routing && <p className="notice">Calculating route…</p>}
             {route && (

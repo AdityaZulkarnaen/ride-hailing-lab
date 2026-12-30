@@ -2,7 +2,7 @@ param([string]$BaseUrl = "http://127.0.0.1:18080")
 
 $ErrorActionPreference = "Stop"
 function Invoke-LabRequest {
-    param([string]$Method, [string]$Path, [hashtable]$Payload)
+    param([string]$Method, [string]$Path, [hashtable]$Payload, [string]$Key)
     $params = @{
         Method = $Method
         Uri = "$BaseUrl$Path"
@@ -10,6 +10,7 @@ function Invoke-LabRequest {
     }
     if ($Method -ne "GET") {
         $params.Headers = @{ "X-Run-Id" = $session.run_id }
+        if ($Key) { $params.Headers["Idempotency-Key"] = $Key }
     }
     if ($Payload) {
         $params.ContentType = "application/json"
@@ -63,3 +64,22 @@ foreach ($expected in @("PICKED_UP","COMPLETED")) {
 }
 if ($order.status -ne "COMPLETED" -or $order.version -ne 4) { throw "Completion failed" }
 Write-Output "$($order.status) version=$($order.version)"
+
+# This smoke test uses payment_scenario=success.
+$limit = [DateTime]::UtcNow.AddSeconds(45)
+do {
+    Start-Sleep -Milliseconds 500
+    $payment = Invoke-LabRequest GET "$path/payment"
+    $history = Invoke-LabRequest GET "$path/notifications"
+} while ((!$payment -or $history.Count -lt 5) -and [DateTime]::UtcNow -lt $limit)
+if ($payment.status -ne 'SUCCEEDED' -or $payment.amount_idr -ne $order.fare_idr) { throw "Expected a paid trip at the locked fare" }
+$again = Invoke-LabRequest POST "/payments" @{order_id=$order.id} "sim:$($order.id):1"
+if (!$again.payment_id -or $again.payment_id -ne $payment.payment_id -or $again.amount_idr -ne $order.fare_idr) {
+    throw "Payment replay mismatch"
+}
+$types = $history.event_type -join ','
+if ($types -ne 'order.requested,order.matched,order.picked_up,order.completed,payment.succeeded') {
+    throw "Unexpected notification history $types"
+}
+Write-Output "$($payment.status) IDR $($payment.amount_idr) replay=$($again.payment_id)"
+Write-Output $types

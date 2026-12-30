@@ -158,3 +158,70 @@ if (process.env.LAB_SPIKE_TEST === "1") {
     );
   });
 }
+
+test("Keep pickup while waiting for the first snapshot", async ({ page }) => {
+  let connect!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    connect = resolve;
+  });
+  await page.route("**/api/events", async (route) => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+  await page.getByRole("button", { name: /National Monument/ }).click();
+  const pickup = page.getByRole("button", { name: /Pickup National Monument/ });
+  await expect(pickup).toBeVisible();
+  connect();
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(pickup).toBeVisible();
+});
+
+test("Trip receipt and notifications", async ({ page }, testInfo) => {
+  test.setTimeout(180000);
+  await page.goto("/");
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 12000,
+  });
+  await page.getByRole("button", { name: /National Monument/ }).click();
+  const offered = page.waitForResponse((r) => r.url().endsWith("/quotes"));
+  await page
+    .getByRole("button", { name: /Hotel Indonesia Roundabout/ })
+    .click();
+  const quote = await (await offered).json();
+  await page.getByRole("button", { name: "Book ride" }).click();
+  await expect(page.getByText("Trip completed", { exact: true })).toBeVisible({
+    timeout: 150000,
+  });
+  const updates = page.locator(".trip-updates");
+  const expected = [
+    "Request received",
+    "Driver assigned",
+    "Passenger picked up",
+    "Drop-off confirmed",
+  ];
+  if (process.env.LAB_FAIL_FIRST === "1") {
+    const retry = updates.getByRole("button", { name: "Retry payment" });
+    await expect(retry).toBeEnabled({ timeout: 10000 });
+    const attempt = page.waitForRequest((r) => r.url().endsWith("/payments"));
+    await retry.click();
+    expect((await attempt).headers()["idempotency-key"]).toMatch(
+      /^retry:[a-f0-9-]{36}$/,
+    );
+    expected.push("Payment declined");
+  }
+  expected.push("Payment confirmed");
+  await expect(
+    updates.getByText(
+      "Paid · Rp " + quote.fare.total_idr.toLocaleString("en-US"),
+    ),
+  ).toBeVisible({ timeout: 10000 });
+  await updates.locator("summary").click();
+  await expect(updates.locator("li span")).toHaveText(expected, {
+    timeout: 10000,
+  });
+  await page.screenshot({ path: testInfo.outputPath("receipt.png") });
+});
