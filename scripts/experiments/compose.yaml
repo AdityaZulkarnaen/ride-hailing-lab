@@ -1,0 +1,8 @@
+# Paths resolve against the root compose.yaml. Keep the demo configuration intact.
+services:
+  api:
+    volumes:
+      - ./data/experiments/configs:/configs:ro
+  worker:
+    volumes:
+      - ./data/experiments/configs:/configs:ro
