@@ -1,0 +1,314 @@
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/cmd/api	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/cmd/worker	[no test files]
+=== RUN   TestConfig
+--- PASS: TestConfig (0.03s)
+=== RUN   TestConfig
+--- PASS: TestConfig (0.14s)
+=== RUN   TestConfig
+--- PASS: TestConfig (0.02s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/config	1.228s
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+=== RUN   TestLocationAge
+--- PASS: TestLocationAge (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/driver	1.188s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/events	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/httpapi	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/matching	[no test files]
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+=== RUN   TestTransitions
+--- PASS: TestTransitions (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/order	1.062s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/payment	[no test files]
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/platform	[no test files]
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+=== RUN   TestFare
+--- PASS: TestFare (0.00s)
+=== RUN   TestWindow
+--- PASS: TestWindow (0.00s)
+=== RUN   TestGrid
+--- PASS: TestGrid (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/pricing	1.026s
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.03s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.11s)
+    --- PASS: TestFallback/bad_json (0.00s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.00s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.00s)
+    --- PASS: TestFallback/timeout (0.10s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.00s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.11s)
+    --- PASS: TestFallback/bad_json (0.00s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.00s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.00s)
+    --- PASS: TestFallback/timeout (0.10s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+=== RUN   TestOSRM
+--- PASS: TestOSRM (0.00s)
+=== RUN   TestFallback
+=== RUN   TestFallback/bad_json
+=== RUN   TestFallback/{"code":"NoRoute"}
+=== RUN   TestFallback/{"code":"Ok","durations":[[null]]}
+=== RUN   TestFallback/timeout
+=== RUN   TestFallback/unavailable
+--- PASS: TestFallback (0.11s)
+    --- PASS: TestFallback/bad_json (0.00s)
+    --- PASS: TestFallback/{"code":"NoRoute"} (0.00s)
+    --- PASS: TestFallback/{"code":"Ok","durations":[[null]]} (0.01s)
+    --- PASS: TestFallback/timeout (0.10s)
+    --- PASS: TestFallback/unavailable (0.00s)
+=== RUN   TestStraightLine
+--- PASS: TestStraightLine (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/routing	1.395s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/session	[no test files]
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+=== RUN   TestMotionFollowsCorner
+--- PASS: TestMotionFollowsCorner (0.00s)
+=== RUN   TestSeededStreams
+--- PASS: TestSeededStreams (0.00s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/internal/simulator	1.045s
+?   	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/migrations	[no test files]
+=== RUN   TestBatchRanksAcrossOrders
+=== RUN   TestBatchRanksAcrossOrders/greedy
+=== RUN   TestBatchRanksAcrossOrders/batched
+--- PASS: TestBatchRanksAcrossOrders (1.11s)
+    --- PASS: TestBatchRanksAcrossOrders/greedy (0.67s)
+    --- PASS: TestBatchRanksAcrossOrders/batched (0.44s)
+=== RUN   TestBatchTriesNextGroupAndPage
+--- PASS: TestBatchTriesNextGroupAndPage (0.74s)
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/batched_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (15.10s)
+    --- PASS: TestHundredOrders/concurrent_claims (6.34s)
+    --- PASS: TestHundredOrders/polling_worker (4.59s)
+    --- PASS: TestHundredOrders/batched_worker (4.17s)
+=== RUN   TestDeliveryOrderingAndRollback
+2026/12/31 07:12:38 WARN outbox delivery deferred event=92db85a3-21af-4042-b77e-0a22b0071cf1 retry_in=1ms error="forced delivery failure"
+--- PASS: TestDeliveryOrderingAndRollback (0.32s)
+=== RUN   TestKafkaReplay
+    kafka_test.go:107: two acknowledged sends, three deliveries, one notification, one quarantined invalid record
+--- PASS: TestKafkaReplay (0.96s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.31s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.31s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.31s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.29s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.33s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.30s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.36s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.25s)
+=== RUN   TestPaymentKeys
+    payment_test.go:122: 100 byte-identical HTTP 201 responses, one success per order, 2 payment events for 2 trips
+--- PASS: TestPaymentKeys (0.47s)
+=== RUN   TestPaymentRollbackAndReplay
+--- PASS: TestPaymentRollbackAndReplay (0.33s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (0.86s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.24s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.56s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.28s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.35s)
+=== RUN   TestStreamFollowsSnapshotExpiry
+    simulation_test.go:135: frame 1 after 0s
+    simulation_test.go:135: frame 2 after 1.00511911s
+    simulation_test.go:135: frame 3 after 2.009236813s
+--- PASS: TestStreamFollowsSnapshotExpiry (2.21s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.28s)
+=== RUN   TestBatchRanksAcrossOrders
+=== RUN   TestBatchRanksAcrossOrders/greedy
+=== RUN   TestBatchRanksAcrossOrders/batched
+--- PASS: TestBatchRanksAcrossOrders (0.64s)
+    --- PASS: TestBatchRanksAcrossOrders/greedy (0.35s)
+    --- PASS: TestBatchRanksAcrossOrders/batched (0.29s)
+=== RUN   TestBatchTriesNextGroupAndPage
+--- PASS: TestBatchTriesNextGroupAndPage (0.39s)
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/batched_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (11.25s)
+    --- PASS: TestHundredOrders/concurrent_claims (2.55s)
+    --- PASS: TestHundredOrders/polling_worker (4.39s)
+    --- PASS: TestHundredOrders/batched_worker (4.31s)
+=== RUN   TestDeliveryOrderingAndRollback
+2026/12/31 07:13:02 WARN outbox delivery deferred event=f09adf52-ee94-477a-a521-1d8b1109654c retry_in=1ms error="forced delivery failure"
+--- PASS: TestDeliveryOrderingAndRollback (0.48s)
+=== RUN   TestKafkaReplay
+    kafka_test.go:107: two acknowledged sends, three deliveries, one notification, one quarantined invalid record
+--- PASS: TestKafkaReplay (1.34s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.63s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.60s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.56s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.46s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.43s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.29s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.32s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.37s)
+=== RUN   TestPaymentKeys
+    payment_test.go:122: 100 byte-identical HTTP 201 responses, one success per order, 2 payment events for 2 trips
+--- PASS: TestPaymentKeys (1.03s)
+=== RUN   TestPaymentRollbackAndReplay
+--- PASS: TestPaymentRollbackAndReplay (0.49s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (0.77s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.33s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.59s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.25s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.44s)
+=== RUN   TestStreamFollowsSnapshotExpiry
+    simulation_test.go:135: frame 1 after 0s
+    simulation_test.go:135: frame 2 after 1.027524559s
+    simulation_test.go:135: frame 3 after 2.034503562s
+--- PASS: TestStreamFollowsSnapshotExpiry (2.32s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.27s)
+=== RUN   TestBatchRanksAcrossOrders
+=== RUN   TestBatchRanksAcrossOrders/greedy
+=== RUN   TestBatchRanksAcrossOrders/batched
+--- PASS: TestBatchRanksAcrossOrders (0.60s)
+    --- PASS: TestBatchRanksAcrossOrders/greedy (0.29s)
+    --- PASS: TestBatchRanksAcrossOrders/batched (0.31s)
+=== RUN   TestBatchTriesNextGroupAndPage
+--- PASS: TestBatchTriesNextGroupAndPage (0.37s)
+=== RUN   TestHundredOrders
+=== RUN   TestHundredOrders/concurrent_claims
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/polling_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+=== RUN   TestHundredOrders/batched_worker
+    concurrency_test.go:142: total=100 MATCHED=10 unique_drivers=10 REQUESTED=90 duplicate_assignments=0 requested_events=100 matched_events=10 events=110
+--- PASS: TestHundredOrders (10.65s)
+    --- PASS: TestHundredOrders/concurrent_claims (2.15s)
+    --- PASS: TestHundredOrders/polling_worker (4.28s)
+    --- PASS: TestHundredOrders/batched_worker (4.22s)
+=== RUN   TestDeliveryOrderingAndRollback
+2026/12/31 07:13:28 WARN outbox delivery deferred event=27c91001-672d-4600-a4f8-d4288d21c476 retry_in=1ms error="forced delivery failure"
+--- PASS: TestDeliveryOrderingAndRollback (0.31s)
+=== RUN   TestKafkaReplay
+    kafka_test.go:107: two acknowledged sends, three deliveries, one notification, one quarantined invalid record
+--- PASS: TestKafkaReplay (0.99s)
+=== RUN   TestLifecycle
+--- PASS: TestLifecycle (0.42s)
+=== RUN   TestCancelVersusPickup
+--- PASS: TestCancelVersusPickup (0.55s)
+=== RUN   TestDriverIndexUnderContention
+--- PASS: TestDriverIndexUnderContention (0.31s)
+=== RUN   TestOutboxFailureRollsBack
+--- PASS: TestOutboxFailureRollsBack (0.29s)
+=== RUN   TestFilterLocationsAndRetry
+--- PASS: TestFilterLocationsAndRetry (0.27s)
+=== RUN   TestPollingResumesAfterCapacityReturns
+--- PASS: TestPollingResumesAfterCapacityReturns (0.30s)
+=== RUN   TestDriverMovedBeyondRadius
+--- PASS: TestDriverMovedBeyondRadius (0.30s)
+=== RUN   TestStaleAfterLockWait
+--- PASS: TestStaleAfterLockWait (1.32s)
+=== RUN   TestPaymentKeys
+    payment_test.go:122: 100 byte-identical HTTP 201 responses, one success per order, 2 payment events for 2 trips
+--- PASS: TestPaymentKeys (1.08s)
+=== RUN   TestPaymentRollbackAndReplay
+--- PASS: TestPaymentRollbackAndReplay (0.38s)
+=== RUN   TestSingleUseQuote
+    pricing_test.go:68: 1 created, 99 conflicts, one order ID, replay blocked after cancellation
+--- PASS: TestSingleUseQuote (1.06s)
+=== RUN   TestQuoteExpiresAfterLock
+--- PASS: TestQuoteExpiresAfterLock (1.35s)
+=== RUN   TestSpikeAndLockedPrice
+    pricing_test.go:158: 10 spike orders, locked=11733 new=16133 multiplier=13750
+--- PASS: TestSpikeAndLockedPrice (0.57s)
+=== RUN   TestFastestPickupWins
+--- PASS: TestFastestPickupWins (0.37s)
+=== RUN   TestSessionControlsAndSimulator
+--- PASS: TestSessionControlsAndSimulator (0.34s)
+=== RUN   TestStreamFollowsSnapshotExpiry
+    simulation_test.go:135: frame 1 after 0s
+    simulation_test.go:135: frame 2 after 1.007750889s
+    simulation_test.go:135: frame 3 after 2.011829785s
+--- PASS: TestStreamFollowsSnapshotExpiry (2.21s)
+=== RUN   TestReconnectGetsFreshSnapshot
+--- PASS: TestReconnectGetsFreshSnapshot (0.20s)
+PASS
+ok  	github.com/AdityaZulkarnaen/ride-hailing-lab/backend/tests/integration	79.885s

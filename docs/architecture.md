@@ -4,7 +4,7 @@
 
 Satu Go module melayani dua proses. Entry point menyusun dependency. Aturan bisnis berada di paket domain sehingga jalur HTTP dan pekerjaan latar dapat memanggil fungsi transaksi yang sama. Simulator berperan sebagai klien biasa saat melakukan aksi bisnis.
 
-Pada Tahap 4, proses worker menjalankan matching, simulator, pengambilan sampel harga, publisher dan consumer. Simulasi pembayaran melalui HTTP berjalan terpisah dari pengiriman notifikasi Kafka.
+Pada Tahap 5, proses worker menjalankan matching greedy atau batched, simulator, pengambilan sampel harga, publisher dan consumer. Simulasi pembayaran melalui HTTP berjalan terpisah dari pengiriman notifikasi Kafka.
 
 ```mermaid
 flowchart LR
@@ -52,10 +52,10 @@ backend/
     simulator/ session/ httpapi/ config/
     platform/               postgres/, redis/, kafka/, httpserver/
   migrations/               SQL berurutan
-  tests/                    integration/, concurrency/, scenarios/, chaos/
+  tests/                    integration/
 frontend/src/               app/, components/, hooks/, lib/, types/
 configs/                    app.yaml, matching.yaml, pricing.yaml, simulation.yaml, events.yaml
-scripts/                    osrm/, seed/, benchmark/
+scripts/                    osrm/, experiments/, smoke.ps1, test-kafka.ps1
 infra/                      postgres/, kafka/, osrm/
 data/osrm/                  hanya lokal
 compose.yaml  .env.example  .gitignore  Makefile

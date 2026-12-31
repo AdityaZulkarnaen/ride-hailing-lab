@@ -2,7 +2,7 @@
 
 [Daftar keputusan](../architecture.md) · [Rancangan terkait](../matching.md)
 
-**Status** — Diterima sebagai rancangan Tahap 0. Verifikasi implementasi mengikuti [build plan](../../BUILDPLAN.md).
+**Status** — Diterapkan pada Tahap 1 dan diuji kembali untuk [dua strategi pada Tahap 5](../reports/tahap-5.md).
 
 ## Konteks
 
@@ -14,7 +14,7 @@ Mutex global membatasi konkurensi dan hanya melindungi satu proses. Menahan lock
 
 ## Keputusan
 
-Hitung ETA di luar transaksi. Kunci order lalu driver, periksa ulang status dan umur lokasi. Pakai partial unique index pada driver untuk MATCHED dan PICKED_UP. Tulis event bersama order. Jika kalah, coba kandidat berikutnya.
+Hitung ETA di luar transaksi. Kunci order lalu driver, periksa ulang status dan umur lokasi. Pakai partial unique index pada driver untuk MATCHED dan PICKED_UP. Tulis event bersama order. Jika kalah, coba kandidat berikutnya. Greedy dan batched berbeda pada urutan pemeriksaan pasangan. Keduanya memakai operasi klaim PostgreSQL yang sama.
 
 ## Konsekuensi
 
@@ -22,4 +22,4 @@ Keunikan terjaga walau proses lain ikut menulis. Ada biaya retry saat banyak pem
 
 ## Verifikasi dan kondisi peninjauan
 
-Wajib uji 100 order, 10 driver, tepat 10 MATCHED dan 90 REQUESTED. Ukur konflik, retry dan waktu tunggu sebelum membandingkan strategi batch.
+Uji konkurensi memeriksa 100 order dan 10 driver melalui klaim bersamaan, polling greedy dan polling batched. Tinjau ulang ukuran halaman atau interval saat waktu tunggu naik atau banyak kandidat berpindah sebelum klaim.

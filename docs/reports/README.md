@@ -8,6 +8,7 @@
 - [Tahap 3 · Harga, quote dan lonjakan demand](tahap-3.md)
 - [Tahap 4 · Kafka, notifikasi dan pembayaran](tahap-4.md)
 - [Perbaikan pergerakan driver saat zoom](gerak-driver.md)
+- [Tahap 5 · Perbandingan matching dan pemulihan layanan](tahap-5.md)
 
 Gunakan satu laporan Markdown untuk setiap tahap implementasi. Bedakan hasil observasi dan perkiraan. Tautkan data mentah tanpa rahasia, termasuk keluaran gagal.
 

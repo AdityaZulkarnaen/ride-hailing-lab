@@ -2,7 +2,7 @@
 
 [PRD](../PRD.md) · [Build plan](../BUILDPLAN.md) · [Format laporan](reports/README.md)
 
-Dokumen ini menjelaskan pengujian yang harus dilakukan. Baca [laporan Tahap 1](reports/tahap-1.md), [hasil Tahap 2](reports/tahap-2.md), [hasil Tahap 3](reports/tahap-3.md), [hasil Tahap 4](reports/tahap-4.md) dan [tes konkurensi](../backend/tests/integration/concurrency_test.go) untuk bukti implementasi. Uji fungsi murni dengan tabel input dan jam terkendali. Gunakan PostgreSQL dan Redis sungguhan untuk bukti integrasi dan konkurensi. Gunakan OSRM lokal serta Kafka KRaft untuk pengujian alur layanan di proyek Compose terpisah. Stub terkontrol berguna untuk memicu respons rusak atau timeout.
+Dokumen ini menjelaskan pengujian yang harus dilakukan. Baca [laporan Tahap 1](reports/tahap-1.md), [hasil Tahap 2](reports/tahap-2.md), [hasil Tahap 3](reports/tahap-3.md), [hasil Tahap 4](reports/tahap-4.md), [hasil Tahap 5](reports/tahap-5.md) dan [tes konkurensi](../backend/tests/integration/concurrency_test.go) untuk bukti implementasi. Uji fungsi murni dengan tabel input dan jam terkendali. Gunakan PostgreSQL dan Redis sungguhan untuk bukti integrasi dan konkurensi. Gunakan OSRM lokal serta Kafka KRaft untuk pengujian alur layanan di proyek Compose terpisah. Stub terkontrol berguna untuk memicu respons rusak atau timeout.
 
 ## AC-01 · 100 order, 10 driver
 
@@ -33,7 +33,7 @@ Pisahkan tes index dengan dua transaksi yang mencoba menugaskan driver sama ke d
 
 ## Pengujian Tahap 5
 
-Gunakan stack uji sendiri. Simpan beban normal, lonjakan lokal dan kekurangan driver sebagai daftar waktu relatif dan koordinat. Tetapkan masa pemanasan, durasi, periode pemulihan dan jumlah pengulangan sebelum eksperimen. Jalankan strategi bergantian dengan mesin, kapasitas, profil rute, seed dan data yang setara. Catat semua pengulangan. Pisahkan hasil dengan dan tanpa fallback.
+Jalankan [skrip eksperimen](../scripts/experiments/run.py) dan hitung ulang metrik dengan [metrics.py](../scripts/experiments/metrics.py). Gunakan stack uji sendiri. Simpan beban normal, lonjakan lokal dan kekurangan driver sebagai daftar waktu relatif dan koordinat. Tetapkan masa pemanasan, durasi, periode pemulihan dan jumlah pengulangan sebelum eksperimen. Jalankan strategi bergantian dengan mesin, kapasitas, profil rute, seed dan data yang setara. Catat semua pengulangan. Pisahkan hasil dengan dan tanpa fallback.
 
 | Gangguan terkontrol | Selama gangguan | Setelah pulih |
 |---|---|---|

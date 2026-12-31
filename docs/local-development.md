@@ -2,7 +2,7 @@
 
 [Beranda](../README.md) · [Tahapan](../BUILDPLAN.md)
 
-## Tahap 4
+## Tahap 5
 
 Jalankan perintah dari root repo di PowerShell. Docker Desktop harus menjalankan container Linux. Go dan PostgreSQL lokal tidak diperlukan.
 
@@ -72,6 +72,10 @@ docker compose -p ride-hailing-events down
 
 Pada sesi uji lain dengan `payment_scenario: fail_first`, 16 driver dan laju nol, gunakan `$env:LAB_FAIL_FIRST='1'` dan `npm.cmd run test:e2e -- --grep "Trip receipt"` dari frontend untuk menguji tombol retry. Detail konfigurasi dan hasil ada di [laporan Tahap 4](reports/tahap-4.md).
 
+### Perbandingan strategi dan uji gangguan
+
+Gunakan Python 3.11+ tanpa dependensi eksternal. [Petunjuk eksperimen](../README.md#compare-matching-strategies) memakai port 18085 dan proyek Compose `ride-hailing-experiments`. Siapkan data jalan terlebih dahulu. Setiap percobaan mengarsipkan sesi uji sebelumnya melalui HTTP. Jangan menjalankan dua eksperimen bersamaan di proyek yang sama. Perintah `down` hanya menghentikan layanan proyek eksperimen dan mempertahankan volume.
+
 ## Rencana lingkungan
 
 | Mulai | Kebutuhan | Cara memeriksa saat implementasi |
@@ -86,7 +90,7 @@ Versi modul Go terkunci di go.mod dan go.sum. Tag image mengikuti versi minor. L
 ## Konfigurasi dan isolasi
 
 - `configs/app.yaml` mengatur alamat layanan, batas area, timeout dan koneksi. Rahasia berasal dari lingkungan.
-- `configs/matching.yaml` mengatur radius, batas kandidat, umur posisi 30 detik, polling dan kecepatan fallback.
+- `configs/matching.yaml` mengatur strategi, jeda batch, radius, batas kandidat, umur posisi 30 detik, polling dan kecepatan fallback.
 - `configs/simulation.yaml` mengatur pusat sebaran, tick, kecepatan simulasi, interval SSE dan batas input. Seed, jumlah driver dan laju dipilih saat start. `configs/pricing.yaml` mengatur tarif, TTL quote, ukuran sel, interval sampel dan batas lonjakan. Lihat [uji lonjakan di sesi terpisah](reports/tahap-3.md).
 - `configs/events.yaml` mengatur topik, grup, interval, ukuran batch, batas waktu, retry dan skenario pembayaran. Ubah lalu restart API dan worker.
 - Validasi konfigurasi sebelum proses menerima pekerjaan. Laporkan nama parameter bermasalah tanpa menulis rahasia. Simpan konfigurasi efektif tanpa rahasia bersama hasil eksperimen.

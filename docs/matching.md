@@ -26,8 +26,15 @@ Driver A berjarak 400 meter dari pickup, tetapi harus memutar selama 6 menit. Dr
 
 Index menjamin **maksimal** satu order aktif per driver. Itu belum membuktikan **tepat** 10 driver terpakai. Jika seluruh goroutine berhenti setelah kalah memperebutkan driver pertama, index tetap benar tetapi banyak driver menganggur. Karena itu pengujian juga menghitung jumlah MATCHED, driver unik, REQUESTED dan event.
 
-## Pembanding Tahap 5
+## Greedy dan batched
 
-Kumpulkan order menunggu selama jendela batch terbatas. Gabungkan kandidat valid per order, hitung ETA, urutkan pasangan berdasarkan ETA, waktu permintaan, ID order dan ID driver. Ambil pasangan jika kedua pihak masih bebas. Validasi ulang dengan transaksi klaim yang sama. Pasangan yang gagal tetap dapat dicoba pada putaran berikutnya.
+Atur `strategy` di [matching.yaml](../configs/matching.yaml) lalu restart worker. `greedy` tetap bawaan. Strategi ini memproses order tertua dahulu, lalu berhenti setelah satu kelompok kandidat menghasilkan klaim. `poll_interval` menentukan jeda sesudah satu putaran.
 
-Strategi ini adalah greedy atas kumpulan pasangan dalam satu batch. Tidak ada jaminan solusi global optimum. Penundaan akibat menunggu batch masuk ke metrik latensi. Laporkan juga waktu tunggu order yang sulit dilayani agar rata-rata ETA rendah tidak menyembunyikan penumpang yang terus menunggu.
+Dengan `batched`, worker mengambil order yang sudah menunggu pada awal setiap halaman. Setelah putaran selesai, worker menunggu `batch_window`, bawaan satu detik. Waktu membaca kandidat dan menjalankan klaim ikut menambah jeda antarputaran. Kedua strategi langsung memeriksa antrean saat startup.
+
+1. [Bangun pasangan](../backend/internal/matching/batch.go) untuk maksimal `page_size` order per halaman. Gunakan radius, batas umur dan estimator yang sama. `candidate_limit` membatasi satu panggilan Table. Semua kelompok dalam radius dipertimbangkan.
+2. Urutkan pasangan menurut ETA, waktu permintaan, ID order dan ID driver. Pilih pasangan jika kedua pihak masih bebas. Jumlah pasangan P menentukan biaya memori O(P) dan pengurutan O(P log P).
+3. Baca kembali posisi lalu jalankan transaksi klaim bersama. Hanya klaim yang berhasil menandai driver sibuk di memori. Jika kandidat berpindah atau diambil worker lain, pasangan berikutnya masih bisa menang. Order yang telah berubah status dilewati.
+4. Lanjutkan ke halaman berikutnya. Order tersisa dicoba kembali pada putaran baru.
+
+Ini algoritma greedy atas pasangan per halaman, tanpa jaminan optimum global. Pemilihan ETA terendah bisa menunda order yang jauh dari armada. Karena itu [eksperimen](reports/tahap-5.md) juga mengukur waktu tunggu, order tersisa dan latensi termasuk antrean. Untuk armada di atas 10 driver, pertimbangkan perbedaan jumlah kandidat yang dievaluasi. Eksperimen membatasi armada hingga enam driver sehingga keduanya mencakup seluruh kandidat yang valid.

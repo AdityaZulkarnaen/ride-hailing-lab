@@ -1,0 +1,349 @@
+{
+  "scenario": "spike",
+  "strategy": "batched",
+  "repeat": 2,
+  "requests": [
+    {
+      "offset": 0.0,
+      "id": "8d967a91-a2c1-43fc-8b00-d196fc607ec9"
+    },
+    {
+      "offset": 0.0426,
+      "id": "cbe231f4-25b1-4749-adec-70174bf87de1"
+    },
+    {
+      "offset": 0.103,
+      "id": "5e6095e7-7080-4b0b-89ca-c9ea8e91851b"
+    },
+    {
+      "offset": 0.1619,
+      "id": "fdff70b4-9714-4e88-95ce-985e499f3e6b"
+    },
+    {
+      "offset": 0.1994,
+      "id": "4d9602d2-3f06-4dcf-841e-7ff70be06eeb"
+    },
+    {
+      "offset": 0.2722,
+      "id": "c08d3b3f-3fe0-4a8f-8459-6d893516e128"
+    },
+    {
+      "offset": 0.3527,
+      "id": "e509042a-50de-47fd-a918-9098e42f4438"
+    },
+    {
+      "offset": 0.4178,
+      "id": "284acae7-91f6-4499-9558-629b5534cf83"
+    },
+    {
+      "offset": 0.4373,
+      "id": "d47caa28-6d85-4659-9aca-3b9d60ad097d"
+    },
+    {
+      "offset": 0.5051,
+      "id": "887e131b-a2c7-4222-ad19-8972fd1d71a4"
+    },
+    {
+      "offset": 0.5478,
+      "id": "3b941f09-86dc-449f-8ccd-1f20ce2ecb6b"
+    },
+    {
+      "offset": 0.62,
+      "id": "db41d6ac-1803-47e4-a65e-496cc2867f67"
+    }
+  ],
+  "initial": {
+    "Driver 006": [
+      -6.190992881062366,
+      106.81278255090322
+    ],
+    "Driver 001": [
+      -6.184288597877967,
+      106.8112518806785
+    ],
+    "Driver 005": [
+      -6.1831760501968525,
+      106.82533355880902
+    ],
+    "Driver 002": [
+      -6.187275206454465,
+      106.83245552667002
+    ],
+    "Driver 003": [
+      -6.187198749325717,
+      106.82922794068958
+    ],
+    "Driver 004": [
+      -6.199537460498905,
+      106.82783494738443
+    ]
+  },
+  "run": "0b3e50dd-0540-4bdb-b328-c21444dfb000",
+  "start": "2026-12-30T16:18:20.2387982Z",
+  "audit": {
+    "orders": [
+      {
+        "id": "8d967a91-a2c1-43fc-8b00-d196fc607ec9",
+        "driver": "Driver 001",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.275804+00:00",
+        "matched_at": "2026-12-30T16:18:27.369697+00:00",
+        "picked_up_at": "2026-12-30T16:18:31.167191+00:00",
+        "completed_at": "2026-12-30T16:18:35.17585+00:00",
+        "cancelled_at": null,
+        "eta": 338,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 12884,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "cbe231f4-25b1-4749-adec-70174bf87de1",
+        "driver": "Driver 004",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.339032+00:00",
+        "matched_at": "2026-12-30T16:18:21.742977+00:00",
+        "picked_up_at": "2026-12-30T16:18:22.35521+00:00",
+        "completed_at": "2026-12-30T16:18:23.277887+00:00",
+        "cancelled_at": null,
+        "eta": 76,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10000,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "5e6095e7-7080-4b0b-89ca-c9ea8e91851b",
+        "driver": "Driver 003",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.398438+00:00",
+        "matched_at": "2026-12-30T16:18:27.363061+00:00",
+        "picked_up_at": "2026-12-30T16:18:31.179965+00:00",
+        "completed_at": "2026-12-30T16:18:34.172717+00:00",
+        "cancelled_at": null,
+        "eta": 317,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 11399,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "fdff70b4-9714-4e88-95ce-985e499f3e6b",
+        "driver": "Driver 002",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.435749+00:00",
+        "matched_at": "2026-12-30T16:18:24.006915+00:00",
+        "picked_up_at": "2026-12-30T16:18:25.190759+00:00",
+        "completed_at": "2026-12-30T16:18:28.183331+00:00",
+        "cancelled_at": null,
+        "eta": 140,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 11976,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "4d9602d2-3f06-4dcf-841e-7ff70be06eeb",
+        "driver": "Driver 006",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.507518+00:00",
+        "matched_at": "2026-12-30T16:18:21.752495+00:00",
+        "picked_up_at": "2026-12-30T16:18:23.283906+00:00",
+        "completed_at": "2026-12-30T16:18:26.198535+00:00",
+        "cancelled_at": null,
+        "eta": 135,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10849,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "c08d3b3f-3fe0-4a8f-8459-6d893516e128",
+        "driver": "Driver 005",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.587434+00:00",
+        "matched_at": "2026-12-30T16:18:21.756703+00:00",
+        "picked_up_at": "2026-12-30T16:18:24.242065+00:00",
+        "completed_at": "2026-12-30T16:18:26.193134+00:00",
+        "cancelled_at": null,
+        "eta": 210,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10000,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "e509042a-50de-47fd-a918-9098e42f4438",
+        "driver": "Driver 005",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.653218+00:00",
+        "matched_at": "2026-12-30T16:18:27.356671+00:00",
+        "picked_up_at": "2026-12-30T16:18:29.18778+00:00",
+        "completed_at": "2026-12-30T16:18:31.187784+00:00",
+        "cancelled_at": null,
+        "eta": 126,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10000,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "284acae7-91f6-4499-9558-629b5534cf83",
+        "driver": "Driver 004",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.672632+00:00",
+        "matched_at": "2026-12-30T16:18:24.01808+00:00",
+        "picked_up_at": "2026-12-30T16:18:25.211785+00:00",
+        "completed_at": "2026-12-30T16:18:29.183652+00:00",
+        "cancelled_at": null,
+        "eta": 149,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 16053,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "d47caa28-6d85-4659-9aca-3b9d60ad097d",
+        "driver": "Driver 006",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.739196+00:00",
+        "matched_at": "2026-12-30T16:18:27.34638+00:00",
+        "picked_up_at": "2026-12-30T16:18:29.191432+00:00",
+        "completed_at": "2026-12-30T16:18:31.193084+00:00",
+        "cancelled_at": null,
+        "eta": 104,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 11220,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "887e131b-a2c7-4222-ad19-8972fd1d71a4",
+        "driver": "Driver 003",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.783065+00:00",
+        "matched_at": "2026-12-30T16:18:21.761704+00:00",
+        "picked_up_at": "2026-12-30T16:18:24.187057+00:00",
+        "completed_at": "2026-12-30T16:18:27.189122+00:00",
+        "cancelled_at": null,
+        "eta": 217,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 11940,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "3b941f09-86dc-449f-8ccd-1f20ce2ecb6b",
+        "driver": "Driver 002",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.854727+00:00",
+        "matched_at": "2026-12-30T16:18:21.748146+00:00",
+        "picked_up_at": "2026-12-30T16:18:22.235129+00:00",
+        "completed_at": "2026-12-30T16:18:23.219049+00:00",
+        "cancelled_at": null,
+        "eta": 78,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10000,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "db41d6ac-1803-47e4-a65e-496cc2867f67",
+        "driver": "Driver 001",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:18:20.871097+00:00",
+        "matched_at": "2026-12-30T16:18:21.731374+00:00",
+        "picked_up_at": "2026-12-30T16:18:22.172839+00:00",
+        "completed_at": "2026-12-30T16:18:25.177388+00:00",
+        "cancelled_at": null,
+        "eta": 61,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 12579,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      }
+    ],
+    "overlaps": 0,
+    "bad_locations": 0,
+    "bad_quotes": 0,
+    "payments": 12,
+    "bad_payments": 0,
+    "events": 60,
+    "published": 60,
+    "notified": 60,
+    "missing_effects": 0,
+    "retries": 0
+  }
+}

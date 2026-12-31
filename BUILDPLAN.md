@@ -72,12 +72,14 @@
 
 **Prasyarat** Alur lengkap stabil dengan strategi greedy sebagai pembanding.
 
-- [ ] Tambahkan strategi batch dengan mekanisme klaim yang sama. Simpan konfigurasi, input skenario, seed dan versi peta.
-- [ ] Bandingkan beban normal, kekurangan driver dan lonjakan terarah pada masukan yang sama.
-- [ ] Uji gangguan OSRM, Redis, Kafka serta restart worker di lingkungan uji terisolasi. Verifikasi pemulihan dan seluruh invariant.
-- [ ] Jalankan regresi lengkap. Simpan data mentah, ringkasan metrik, keterbatasan, langkah reproduksi dan kesimpulan di [laporan](docs/reports/README.md). Perbarui README.
+- [x] Tambahkan strategi batch dengan mekanisme klaim yang sama. Simpan konfigurasi, input skenario, seed dan versi peta.
+- [x] Bandingkan beban normal, kekurangan driver dan lonjakan terarah pada masukan yang sama.
+- [x] Uji gangguan OSRM, Redis, Kafka serta restart worker di lingkungan uji terisolasi. Verifikasi pemulihan dan seluruh invariant.
+- [x] Jalankan regresi lengkap. Simpan data mentah, ringkasan metrik, keterbatasan, langkah reproduksi dan kesimpulan di [laporan](docs/reports/README.md). Perbarui README.
 
 **Lulus AC-11** bila kedua strategi dapat dibandingkan secara adil dan setiap klaim didukung hasil aktual. Strategi batch boleh kalah. Laporkan hasilnya apa adanya.
+
+[Hasil pemeriksaan Tahap 5](docs/reports/tahap-5.md) memuat 12 percobaan matching, delapan uji gangguan, audit dan regresi. Greedy tetap bawaan.
 
 ## Penutupan setiap tahap
 

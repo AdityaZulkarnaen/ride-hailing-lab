@@ -1,0 +1,78 @@
+{
+  "service": "osrm",
+  "strategy": "batched",
+  "initial": {
+    "Driver 005": [
+      -6.1831760501968525,
+      106.82533355880902
+    ],
+    "Driver 002": [
+      -6.187275206454465,
+      106.83245552667002
+    ],
+    "Driver 001": [
+      -6.184288597877967,
+      106.8112518806785
+    ],
+    "Driver 006": [
+      -6.190992881062366,
+      106.81278255090322
+    ],
+    "Driver 003": [
+      -6.187198749325717,
+      106.82922794068958
+    ],
+    "Driver 004": [
+      -6.199537460498905,
+      106.82783494738443
+    ]
+  },
+  "run": "bbaeb394-8825-4d49-91a5-f840bba090d7",
+  "tick": 2,
+  "stopped_at": "2026-12-31T07:08:11.982744+00:00",
+  "stop_ms": 630,
+  "route": "straight_line",
+  "order": "94b623f9-0106-4bde-89ad-6426fb493248",
+  "offline": "MATCHED",
+  "restore_at": "2026-12-31T07:08:16.402707+00:00",
+  "outage_ms": 4420,
+  "start_ms": 646,
+  "ready_ms": 5059,
+  "recovered_ms": 5071,
+  "replay_identical": true,
+  "audit": {
+    "orders": [
+      {
+        "id": "94b623f9-0106-4bde-89ad-6426fb493248",
+        "driver": "Driver 002",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-31T07:08:14.131047+00:00",
+        "matched_at": "2026-12-31T07:08:16.378446+00:00",
+        "picked_up_at": "2026-12-31T07:08:20.496556+00:00",
+        "completed_at": "2026-12-31T07:08:22.85544+00:00",
+        "cancelled_at": null,
+        "eta": 163,
+        "fallback": true,
+        "route_fallback": true,
+        "fare_idr": 11733,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      }
+    ],
+    "overlaps": 0,
+    "bad_locations": 0,
+    "bad_quotes": 0,
+    "payments": 1,
+    "bad_payments": 0,
+    "events": 5,
+    "published": 5,
+    "notified": 5,
+    "missing_effects": 0,
+    "retries": 0
+  }
+}

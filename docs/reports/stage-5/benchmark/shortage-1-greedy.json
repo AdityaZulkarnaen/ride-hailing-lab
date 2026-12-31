@@ -1,0 +1,181 @@
+{
+  "scenario": "shortage",
+  "strategy": "greedy",
+  "repeat": 1,
+  "requests": [
+    {
+      "offset": 0.0,
+      "id": "e1522b7b-2104-46e4-bc67-1e0b435ec8f8"
+    },
+    {
+      "offset": 0.1004,
+      "id": "b64bad3e-5b4e-4436-b5b6-481c1b1e91a1"
+    },
+    {
+      "offset": 2.0006,
+      "id": "90245131-d379-4d23-b87a-b4090956f08f"
+    },
+    {
+      "offset": 2.1006,
+      "id": "b7abf3f2-7861-41bf-8527-22e0586e720d"
+    },
+    {
+      "offset": 4.0006,
+      "id": "b13d0377-1a3e-4088-973b-571997b7eb8b"
+    },
+    {
+      "offset": 4.1002,
+      "id": "0dbb33d1-e2f3-4c68-aa4e-a31232e1f3d6"
+    }
+  ],
+  "initial": {
+    "Driver 001": [
+      -6.184288597877967,
+      106.8112518806785
+    ],
+    "Driver 002": [
+      -6.187275206454465,
+      106.83245552667002
+    ]
+  },
+  "run": "b66a65f1-20c4-4525-843e-c6164f645662",
+  "start": "2026-12-30T16:16:35.450560426Z",
+  "audit": {
+    "orders": [
+      {
+        "id": "e1522b7b-2104-46e4-bc67-1e0b435ec8f8",
+        "driver": "Driver 002",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:16:35.48262+00:00",
+        "matched_at": "2026-12-30T16:16:36.378604+00:00",
+        "picked_up_at": "2026-12-30T16:16:39.366594+00:00",
+        "completed_at": "2026-12-30T16:16:43.360505+00:00",
+        "cancelled_at": null,
+        "eta": 207,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 16284,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "b64bad3e-5b4e-4436-b5b6-481c1b1e91a1",
+        "driver": "Driver 001",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:16:35.58484+00:00",
+        "matched_at": "2026-12-30T16:16:36.433458+00:00",
+        "picked_up_at": "2026-12-30T16:16:37.361828+00:00",
+        "completed_at": "2026-12-30T16:16:39.355407+00:00",
+        "cancelled_at": null,
+        "eta": 80,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10000,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "90245131-d379-4d23-b87a-b4090956f08f",
+        "driver": "Driver 001",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:16:37.492272+00:00",
+        "matched_at": "2026-12-30T16:16:39.453329+00:00",
+        "picked_up_at": "2026-12-30T16:16:41.354168+00:00",
+        "completed_at": "2026-12-30T16:16:43.352681+00:00",
+        "cancelled_at": null,
+        "eta": 136,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 10996,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "b7abf3f2-7861-41bf-8527-22e0586e720d",
+        "driver": "Driver 002",
+        "status": "COMPLETED",
+        "requested_at": "2026-12-30T16:16:37.584764+00:00",
+        "matched_at": "2026-12-30T16:16:43.477864+00:00",
+        "picked_up_at": "2026-12-30T16:16:44.423105+00:00",
+        "completed_at": "2026-12-30T16:16:47.361044+00:00",
+        "cancelled_at": null,
+        "eta": 0,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 13662,
+        "version": 4,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up",
+          "order.completed"
+        ]
+      },
+      {
+        "id": "b13d0377-1a3e-4088-973b-571997b7eb8b",
+        "driver": "Driver 001",
+        "status": "PICKED_UP",
+        "requested_at": "2026-12-30T16:16:39.469521+00:00",
+        "matched_at": "2026-12-30T16:16:43.546765+00:00",
+        "picked_up_at": "2026-12-30T16:16:47.353728+00:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "eta": 273,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 14833,
+        "version": 3,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up"
+        ]
+      },
+      {
+        "id": "0dbb33d1-e2f3-4c68-aa4e-a31232e1f3d6",
+        "driver": "Driver 002",
+        "status": "PICKED_UP",
+        "requested_at": "2026-12-30T16:16:39.601034+00:00",
+        "matched_at": "2026-12-30T16:16:47.589431+00:00",
+        "picked_up_at": "2026-12-30T16:16:50.355637+00:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "eta": 235,
+        "fallback": false,
+        "route_fallback": false,
+        "fare_idr": 11575,
+        "version": 3,
+        "history": [
+          "order.requested",
+          "order.matched",
+          "order.picked_up"
+        ]
+      }
+    ],
+    "overlaps": 0,
+    "bad_locations": 0,
+    "bad_quotes": 0,
+    "payments": 4,
+    "bad_payments": 0,
+    "events": 26,
+    "published": 26,
+    "notified": 26,
+    "missing_effects": 0,
+    "retries": 0
+  }
+}
